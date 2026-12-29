@@ -1,0 +1,15 @@
+[package]
+name = "rapier-reference"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["rlib", "staticlib"]
+
+[dependencies]
+rapier3d-f64 = "=0.36.1"
+
+[profile.release]
+codegen-units = 1
+lto = "thin"

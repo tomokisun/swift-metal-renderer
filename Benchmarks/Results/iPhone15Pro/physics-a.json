@@ -1,0 +1,1035 @@
+{
+  "finalThermal" : "nominal",
+  "finished" : true,
+  "gpu" : "Apple A17 Pro GPU",
+  "lowPower" : false,
+  "mode" : "physics",
+  "os" : "Version 27.2.1 (Build 24B156)",
+  "physics" : [
+    {
+      "fixture" : "stack_10x1_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.025539219756096188,
+        "microseconds" : 10.854444999999998,
+        "secondary" : 0.0005530564944035624
+      },
+      "round" : 0,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 1.53118,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_4x64_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.0035889920888236837,
+        "microseconds" : 186.88298333333333,
+        "secondary" : 0.00019492795862463552
+      },
+      "round" : 0,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 36.53697916666666,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_6x12_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.0077915307208016316,
+        "microseconds" : 74.12548666666667,
+        "secondary" : 0.00276186230317313
+      },
+      "round" : 0,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 10.600693333333332,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_5x12_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.005287536007209326,
+        "microseconds" : 81.60708333333334,
+        "secondary" : 0.0021048288207882316
+      },
+      "round" : 0,
+      "swift" : {
+        "height" : 0.00025000000000030553,
+        "microseconds" : 14.333541666666665,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "oblique_height_speed_us",
+      "rapier" : {
+        "height" : 6.902505635464351e-05,
+        "microseconds" : 58.263888888888886,
+        "secondary" : 3.3485933629140605e-15
+      },
+      "round" : 0,
+      "swift" : {
+        "height" : 4.9999993889771055e-05,
+        "microseconds" : 75.51643333333334,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_4x64_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.0035889920888236837,
+        "microseconds" : 223.66389166666667,
+        "secondary" : 0.00019492795862463552
+      },
+      "round" : 1,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 58.63350833333333,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_6x12_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.0077915307208016316,
+        "microseconds" : 53.95479166666667,
+        "secondary" : 0.00276186230317313
+      },
+      "round" : 1,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 10.290486666666666,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_5x12_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.005287536007209326,
+        "microseconds" : 41.439861666666665,
+        "secondary" : 0.0021048288207882316
+      },
+      "round" : 1,
+      "swift" : {
+        "height" : 0.00025000000000030553,
+        "microseconds" : 10.011736666666666,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "oblique_height_speed_us",
+      "rapier" : {
+        "height" : 6.902505635464351e-05,
+        "microseconds" : 43.92928333333334,
+        "secondary" : 3.3485933629140605e-15
+      },
+      "round" : 1,
+      "swift" : {
+        "height" : 4.9999993889771055e-05,
+        "microseconds" : 25.655325,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_10x1_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.025539219756096188,
+        "microseconds" : 10.224375,
+        "secondary" : 0.0005530564944035624
+      },
+      "round" : 1,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 1.3995133333333334,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_6x12_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.0077915307208016316,
+        "microseconds" : 52.276666666666664,
+        "secondary" : 0.00276186230317313
+      },
+      "round" : 2,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 10.34632,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_5x12_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.005287536007209326,
+        "microseconds" : 45.905971666666666,
+        "secondary" : 0.0021048288207882316
+      },
+      "round" : 2,
+      "swift" : {
+        "height" : 0.00025000000000030553,
+        "microseconds" : 10.614026666666666,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "oblique_height_speed_us",
+      "rapier" : {
+        "height" : 6.902505635464351e-05,
+        "microseconds" : 44.271875,
+        "secondary" : 3.3485933629140605e-15
+      },
+      "round" : 2,
+      "swift" : {
+        "height" : 4.9999993889771055e-05,
+        "microseconds" : 25.85845,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_10x1_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.025539219756096188,
+        "microseconds" : 10.804166666666667,
+        "secondary" : 0.0005530564944035624
+      },
+      "round" : 2,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 1.4872216666666667,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_4x64_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.0035889920888236837,
+        "microseconds" : 194.99913333333333,
+        "secondary" : 0.00019492795862463552
+      },
+      "round" : 2,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 38.670833333333334,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_5x12_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.005287536007209326,
+        "microseconds" : 41.24597333333333,
+        "secondary" : 0.0021048288207882316
+      },
+      "round" : 3,
+      "swift" : {
+        "height" : 0.00025000000000030553,
+        "microseconds" : 10.128333333333334,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "oblique_height_speed_us",
+      "rapier" : {
+        "height" : 6.902505635464351e-05,
+        "microseconds" : 43.67858888888889,
+        "secondary" : 3.3485933629140605e-15
+      },
+      "round" : 3,
+      "swift" : {
+        "height" : 4.9999993889771055e-05,
+        "microseconds" : 25.844908333333333,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_10x1_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.025539219756096188,
+        "microseconds" : 10.182083333333333,
+        "secondary" : 0.0005530564944035624
+      },
+      "round" : 3,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 1.3995833333333332,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_4x64_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.0035889920888236837,
+        "microseconds" : 191.51475416666665,
+        "secondary" : 0.00019492795862463552
+      },
+      "round" : 3,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 36.3842,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_6x12_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.0077915307208016316,
+        "microseconds" : 52.22375,
+        "secondary" : 0.00276186230317313
+      },
+      "round" : 3,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 10.618263333333335,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "oblique_height_speed_us",
+      "rapier" : {
+        "height" : 6.902505635464351e-05,
+        "microseconds" : 42.80405,
+        "secondary" : 3.3485933629140605e-15
+      },
+      "round" : 4,
+      "swift" : {
+        "height" : 4.9999993889771055e-05,
+        "microseconds" : 26.029166666666665,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_10x1_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.025539219756096188,
+        "microseconds" : 10.276736666666666,
+        "secondary" : 0.0005530564944035624
+      },
+      "round" : 4,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 1.4158333333333333,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_4x64_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.0035889920888236837,
+        "microseconds" : 192.61614583333332,
+        "secondary" : 0.00019492795862463552
+      },
+      "round" : 4,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 37.197916666666664,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_6x12_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.0077915307208016316,
+        "microseconds" : 51.93125,
+        "secondary" : 0.00276186230317313
+      },
+      "round" : 4,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 10.778958333333334,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_5x12_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.005287536007209326,
+        "microseconds" : 41.821596666666665,
+        "secondary" : 0.0021048288207882316
+      },
+      "round" : 4,
+      "swift" : {
+        "height" : 0.00025000000000030553,
+        "microseconds" : 10.274235000000001,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_10x1_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.025539219756096188,
+        "microseconds" : 10.253680000000001,
+        "secondary" : 0.0005530564944035624
+      },
+      "round" : 5,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 1.400765,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_4x64_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.0035889920888236837,
+        "microseconds" : 191.3736125,
+        "secondary" : 0.00019492795862463552
+      },
+      "round" : 5,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 36.98784583333333,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_6x12_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.0077915307208016316,
+        "microseconds" : 53.591875,
+        "secondary" : 0.00276186230317313
+      },
+      "round" : 5,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 10.707985,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_5x12_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.005287536007209326,
+        "microseconds" : 43.42798666666666,
+        "secondary" : 0.0021048288207882316
+      },
+      "round" : 5,
+      "swift" : {
+        "height" : 0.00025000000000030553,
+        "microseconds" : 10.210208333333334,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "oblique_height_speed_us",
+      "rapier" : {
+        "height" : 6.902505635464351e-05,
+        "microseconds" : 45.214349999999996,
+        "secondary" : 3.3485933629140605e-15
+      },
+      "round" : 5,
+      "swift" : {
+        "height" : 4.9999993889771055e-05,
+        "microseconds" : 26.589352777777776,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_4x64_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.0035889920888236837,
+        "microseconds" : 190.71076666666667,
+        "secondary" : 0.00019492795862463552
+      },
+      "round" : 6,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 37.09357916666667,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_6x12_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.0077915307208016316,
+        "microseconds" : 52.575765,
+        "secondary" : 0.00276186230317313
+      },
+      "round" : 6,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 10.754445,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_5x12_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.005287536007209326,
+        "microseconds" : 42.02090333333334,
+        "secondary" : 0.0021048288207882316
+      },
+      "round" : 6,
+      "swift" : {
+        "height" : 0.00025000000000030553,
+        "microseconds" : 10.063888333333335,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "oblique_height_speed_us",
+      "rapier" : {
+        "height" : 6.902505635464351e-05,
+        "microseconds" : 43.01898055555556,
+        "secondary" : 3.3485933629140605e-15
+      },
+      "round" : 6,
+      "swift" : {
+        "height" : 4.9999993889771055e-05,
+        "microseconds" : 26.563658333333333,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_10x1_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.025539219756096188,
+        "microseconds" : 10.677776666666666,
+        "secondary" : 0.0005530564944035624
+      },
+      "round" : 6,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 1.3922916666666667,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_6x12_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.0077915307208016316,
+        "microseconds" : 51.54423666666667,
+        "secondary" : 0.00276186230317313
+      },
+      "round" : 7,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 10.518403333333334,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_5x12_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.005287536007209326,
+        "microseconds" : 41.99993166666667,
+        "secondary" : 0.0021048288207882316
+      },
+      "round" : 7,
+      "swift" : {
+        "height" : 0.00025000000000030553,
+        "microseconds" : 10.402846666666667,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "oblique_height_speed_us",
+      "rapier" : {
+        "height" : 6.902505635464351e-05,
+        "microseconds" : 44.62071666666667,
+        "secondary" : 3.3485933629140605e-15
+      },
+      "round" : 7,
+      "swift" : {
+        "height" : 4.9999993889771055e-05,
+        "microseconds" : 25.751041666666666,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_10x1_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.025539219756096188,
+        "microseconds" : 10.663055000000002,
+        "secondary" : 0.0005530564944035624
+      },
+      "round" : 7,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 1.3745833333333333,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_4x64_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.0035889920888236837,
+        "microseconds" : 195.75208333333333,
+        "secondary" : 0.00019492795862463552
+      },
+      "round" : 7,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 37.1359375,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_5x12_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.005287536007209326,
+        "microseconds" : 41.360971666666664,
+        "secondary" : 0.0021048288207882316
+      },
+      "round" : 8,
+      "swift" : {
+        "height" : 0.00025000000000030553,
+        "microseconds" : 9.74382,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "oblique_height_speed_us",
+      "rapier" : {
+        "height" : 6.902505635464351e-05,
+        "microseconds" : 43.06990833333333,
+        "secondary" : 3.3485933629140605e-15
+      },
+      "round" : 8,
+      "swift" : {
+        "height" : 4.9999993889771055e-05,
+        "microseconds" : 26.237733333333335,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_10x1_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.025539219756096188,
+        "microseconds" : 10.57618,
+        "secondary" : 0.0005530564944035624
+      },
+      "round" : 8,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 1.4745133333333333,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_4x64_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.0035889920888236837,
+        "microseconds" : 192.83055416666667,
+        "secondary" : 0.00019492795862463552
+      },
+      "round" : 8,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 37.165279166666664,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_6x12_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.0077915307208016316,
+        "microseconds" : 52.75264000000001,
+        "secondary" : 0.00276186230317313
+      },
+      "round" : 8,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 10.952916666666667,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "oblique_height_speed_us",
+      "rapier" : {
+        "height" : 6.902505635464351e-05,
+        "microseconds" : 43.529513888888886,
+        "secondary" : 3.3485933629140605e-15
+      },
+      "round" : 9,
+      "swift" : {
+        "height" : 4.9999993889771055e-05,
+        "microseconds" : 25.637847222222224,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_10x1_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.025539219756096188,
+        "microseconds" : 10.210068333333332,
+        "secondary" : 0.0005530564944035624
+      },
+      "round" : 9,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 1.386875,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_4x64_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.0035889920888236837,
+        "microseconds" : 194.3522583333333,
+        "secondary" : 0.00019492795862463552
+      },
+      "round" : 9,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 37.57447916666666,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_6x12_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.0077915307208016316,
+        "microseconds" : 53.53888833333333,
+        "secondary" : 0.00276186230317313
+      },
+      "round" : 9,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 10.725346666666667,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_5x12_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.005287536007209326,
+        "microseconds" : 42.66979166666667,
+        "secondary" : 0.0021048288207882316
+      },
+      "round" : 9,
+      "swift" : {
+        "height" : 0.00025000000000030553,
+        "microseconds" : 10.744721666666667,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_10x1_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.025539219756096188,
+        "microseconds" : 10.218055,
+        "secondary" : 0.0005530564944035624
+      },
+      "round" : 10,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 1.4110416666666667,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_4x64_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.0035889920888236837,
+        "microseconds" : 190.75972083333332,
+        "secondary" : 0.00019492795862463552
+      },
+      "round" : 10,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 37.6703125,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_6x12_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.0077915307208016316,
+        "microseconds" : 52.282985000000004,
+        "secondary" : 0.00276186230317313
+      },
+      "round" : 10,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 10.490138333333334,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_5x12_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.005287536007209326,
+        "microseconds" : 41.93284666666666,
+        "secondary" : 0.0021048288207882316
+      },
+      "round" : 10,
+      "swift" : {
+        "height" : 0.00025000000000030553,
+        "microseconds" : 10.311875,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "oblique_height_speed_us",
+      "rapier" : {
+        "height" : 6.902505635464351e-05,
+        "microseconds" : 42.82361111111111,
+        "secondary" : 3.3485933629140605e-15
+      },
+      "round" : 10,
+      "swift" : {
+        "height" : 4.9999993889771055e-05,
+        "microseconds" : 26.25752222222222,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_4x64_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.0035889920888236837,
+        "microseconds" : 194.28680416666666,
+        "secondary" : 0.00019492795862463552
+      },
+      "round" : 11,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 35.95295416666667,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_6x12_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.0077915307208016316,
+        "microseconds" : 53.47034666666667,
+        "secondary" : 0.00276186230317313
+      },
+      "round" : 11,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 10.828403333333334,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_5x12_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.005287536007209326,
+        "microseconds" : 42.665625,
+        "secondary" : 0.0021048288207882316
+      },
+      "round" : 11,
+      "swift" : {
+        "height" : 0.00025000000000030553,
+        "microseconds" : 10.608541666666666,
+        "secondary" : 0
+      },
+      "swiftFirst" : true,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "oblique_height_speed_us",
+      "rapier" : {
+        "height" : 6.902505635464351e-05,
+        "microseconds" : 44.433911111111115,
+        "secondary" : 3.3485933629140605e-15
+      },
+      "round" : 11,
+      "swift" : {
+        "height" : 4.9999993889771055e-05,
+        "microseconds" : 26.731136111111113,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    },
+    {
+      "fixture" : "stack_10x1_vertical_lateral_us",
+      "rapier" : {
+        "height" : 0.025539219756096188,
+        "microseconds" : 10.206598333333334,
+        "secondary" : 0.0005530564944035624
+      },
+      "round" : 11,
+      "swift" : {
+        "height" : 0,
+        "microseconds" : 1.3972916666666668,
+        "secondary" : 0
+      },
+      "swiftFirst" : false,
+      "thermalAfter" : "nominal",
+      "thermalBefore" : "nominal"
+    }
+  ],
+  "render" : [
+
+  ],
+  "startThermal" : "nominal",
+  "started" : "2026-12-28T21:19:15Z"
+}

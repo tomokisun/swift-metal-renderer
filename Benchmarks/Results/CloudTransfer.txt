@@ -1,0 +1,7 @@
+Field 48 (validation)  4096 × 4096  mean 1.021 0.375  SE 0.0561 0.0056  1.04 s
+Field 49 (validation)  4096 × 4096  mean 3.336 0.309  SE 0.1167 0.0056  1.32 s
+Field 50 (validation)  4096 × 4096  mean 0.329 0.438  SE 0.0226 0.0047  0.37 s
+Field 51 (validation)  4096 × 4096  mean 2.968 0.352  SE 0.1001 0.0056  1.07 s
+Field 52 (validation)  4096 × 4096  mean 4.147 0.327  SE 0.1255 0.0056  1.24 s
+Field 53 (validation)  4096 × 4096  mean 0.852 0.382  SE 0.0400 0.0053  0.50 s
+METAL_HELD_OUT n=24576 direct_RMSE=SIMD2<Float>(3.4567432, 0.4160848) probe_approx_RMSE=SIMD2<Float>(3.1328235, 0.16724822) neural_RMSE=SIMD2<Float>(1.21694, 0.059731394) MAE=SIMD2<Float>(0.6275955, 0.043108717) teacher_SE=SIMD2<Float>(0.08624327, 0.0054052616)

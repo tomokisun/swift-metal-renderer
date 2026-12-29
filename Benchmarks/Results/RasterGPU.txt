@@ -1,0 +1,15 @@
+Apple M5 Max • 1920 × 1080 • balanced
+alpine.png • 1384448 triangles
+  GPU (n=90) median 7.70 ms, p95 9.44 ms
+lagoon.png • 294912 triangles
+  GPU (n=90) median 1.98 ms, p95 2.56 ms
+cumulus.png • 8 triangles
+  GPU (n=90) median 5.26 ms, p95 6.09 ms
+meadow.png • 3405132 triangles
+  GPU (n=90) median 8.73 ms, p95 10.46 ms
+gravel.png • 1905152 triangles
+  GPU (n=90) median 0.96 ms, p95 1.29 ms
+armillary.png • 125760 triangles
+  GPU (n=90) median 0.88 ms, p95 1.21 ms
+impact.png • 40368 triangles
+  GPU (n=90) median 1.06 ms, p95 1.58 ms

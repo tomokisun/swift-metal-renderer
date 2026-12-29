@@ -1,0 +1,27 @@
+freefall_error_m 0.000000000000
+ccd_y_vy 1.810000000 162.000000000
+stack_10x1_vertical_lateral_us 0.000000000 0.000000000 1.442
+stack_10x1_vertical_lateral_us 0.000000000 0.000000000 1.477
+stack_10x1_vertical_lateral_us 0.000000000 0.000000000 1.427
+stack_10x1_vertical_lateral_us 0.000000000 0.000000000 1.455
+stack_10x1_vertical_lateral_us 0.000000000 0.000000000 1.418
+stack_4x64_vertical_lateral_us 0.000000000 0.000000000 37.353
+stack_4x64_vertical_lateral_us 0.000000000 0.000000000 36.337
+stack_4x64_vertical_lateral_us 0.000000000 0.000000000 37.428
+stack_4x64_vertical_lateral_us 0.000000000 0.000000000 35.921
+stack_4x64_vertical_lateral_us 0.000000000 0.000000000 35.697
+stack_6x12_vertical_lateral_us 0.000000000 0.000000000 11.106
+stack_6x12_vertical_lateral_us 0.000000000 0.000000000 11.126
+stack_6x12_vertical_lateral_us 0.000000000 0.000000000 10.951
+stack_6x12_vertical_lateral_us 0.000000000 0.000000000 10.433
+stack_6x12_vertical_lateral_us 0.000000000 0.000000000 10.954
+stack_5x12_vertical_lateral_us 0.000250000 0.000000000 10.971
+stack_5x12_vertical_lateral_us 0.000250000 0.000000000 12.290
+stack_5x12_vertical_lateral_us 0.000250000 0.000000000 10.936
+stack_5x12_vertical_lateral_us 0.000250000 0.000000000 11.346
+stack_5x12_vertical_lateral_us 0.000250000 0.000000000 10.726
+oblique_height_speed_us 0.000050000 0.000000000 24.873
+oblique_height_speed_us 0.000050000 0.000000000 25.107
+oblique_height_speed_us 0.000050000 0.000000000 25.200
+oblique_height_speed_us 0.000050000 0.000000000 25.012
+oblique_height_speed_us 0.000050000 0.000000000 24.998

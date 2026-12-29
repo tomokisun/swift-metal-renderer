@@ -45,6 +45,8 @@ scene.areaLights = [source]
 
 面光源の向きは `cross(halfU, halfV)` です。上の例は下向きです。光源なしの環境を作るときは `scene.environment = .zero`、`scene.sun.intensity = 0`、`scene.haze = 0` とします。点光源と面光源はそれぞれ64個までです。
 
+`scene.haze` の霞は、既定では青い遠近の色に向かいます。空の地平線に合わせるときは `scene.hazeColor = HazeColor(awayFromSun:towardSun:)` に放射輝度を渡します。太陽を向くほど `towardSun` に近づきます。パストレーサーの一次光線にも効きます。海面の霞は、これまでどおり空の色を使います。
+
 ## 三つの描画経路
 
 ### ラスタライズ

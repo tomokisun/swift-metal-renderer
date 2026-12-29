@@ -15,6 +15,14 @@ inline float3 horizonColor(float3 ray, float3 s) {
     return mix(dawn, noon, smoothstep(0.04f, 0.38f, s.y));
 }
 
+inline float3 airlight(float3 ray, float haze, constant Frame& f) {
+    if (f.hazeAway.w > 0.f) {
+        float facing = saturate(0.5f + 0.5f * dot(f.sun.xyz, ray));
+        return mix(f.hazeAway.rgb, f.hazeToward.rgb, facing * facing);
+    }
+    return mix(float3(0.238f, 0.308f, 0.452f), horizonColor(ray, f.sun.xyz), haze * haze);
+}
+
 inline float3 skyRadiance(float3 ray, constant Frame& f, texture2d<half> map, texture2d<half> sky) {
     float3 col = scatteredLight(ray, f, sky);
     float sunset = (1.f - smoothstep(0.014f, 0.20f, f.sun.y)) * smoothstep(-0.1f, 0.04f, f.sun.y);

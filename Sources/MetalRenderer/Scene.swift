@@ -290,6 +290,20 @@ public struct VertexColors {
     let count: Int
 }
 
+/// The radiance a distant surface fades to, away from the sun and toward it.
+public struct HazeColor: Equatable, Sendable {
+    /// The radiance opposite the sun.
+    public var awayFromSun: SIMD3<Float>
+    /// The radiance in the direction of the sun.
+    public var towardSun: SIMD3<Float>
+
+    /// Creates a haze color that changes with the angle to the sun.
+    public init(awayFromSun: SIMD3<Float>, towardSun: SIMD3<Float>) {
+        self.awayFromSun = awayFromSun
+        self.towardSun = towardSun
+    }
+}
+
 /// The reusable geometry and environmental effects for a frame.
 public struct Scene {
     /// The batches submitted to Metal.
@@ -312,6 +326,8 @@ public struct Scene {
     public var atmosphere = Atmosphere()
     /// The exponential aerial extinction coefficient per world unit.
     public var haze: Float
+    /// The color of the haze. A nil value selects the built-in blue aerial perspective.
+    public var hazeColor: HazeColor?
     /// The exposure offset in photographic stops.
     public var exposure: Float
 

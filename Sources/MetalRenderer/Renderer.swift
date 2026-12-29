@@ -101,6 +101,11 @@ public final class Renderer {
             scene.sun.angularRadius.isFinite, scene.sun.angularRadius >= 0, scene.sun.angularRadius < 90,
             length_squared(scene.sun.shadowCenter).isFinite
         else { throw RenderError.invalidLights }
+        if let haze = scene.hazeColor {
+            guard length_squared(haze.awayFromSun).isFinite, length_squared(haze.towardSun).isFinite,
+                haze.awayFromSun.min() >= 0, haze.towardSun.min() >= 0
+            else { throw RenderError.invalidLights }
+        }
         if let rgb = scene.environment, !length_squared(rgb).isFinite || rgb.min() < 0 {
             throw RenderError.invalidLights
         }

@@ -13,6 +13,7 @@ struct Frame {
     float4 illumination; // sun intensity, angular radius, near clip, reserved
     float4 sky, solar;   // Rayleigh, Mie, ozone, altitude and solar transmittance
     float4 volume;       // horizontal period, cloud type, scatter model, extinction
+    float4 hazeAway, hazeToward; // w enables the caller's airlight
 };
 
 struct Instance {

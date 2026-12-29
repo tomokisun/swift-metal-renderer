@@ -92,7 +92,7 @@ public enum RenderMode: UInt32, CaseIterable, Sendable {
 struct FrameUniforms {
     var viewProjection, shadowMatrix: simd_float4x4
     var camera, right, up, forward, sun, atmosphere, clouds, water, options, environment, illumination, sky, solar,
-        volume: V4
+        volume, hazeAway, hazeToward: V4
 
     init(
         scene: Scene, camera view: Camera, time: Float, width: Int, height: Int,
@@ -132,6 +132,8 @@ struct FrameUniforms {
             scene.sun.intensity, scene.sun.angularRadius * (.pi / 180), view.near,
             max(0.05, layer?.cellFrequency ?? 1),
         ]
+        hazeAway = V4(scene.hazeColor?.awayFromSun ?? .zero, scene.hazeColor == nil ? 0 : 1)
+        hazeToward = V4(scene.hazeColor?.towardSun ?? .zero, 0)
     }
 }
 

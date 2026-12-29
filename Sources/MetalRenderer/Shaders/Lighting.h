@@ -164,8 +164,7 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
             }
         }
         float haze = 1.f - exp(-dist * f.atmosphere.x);
-        float3 air = mix(float3(0.238f, 0.308f, 0.452f), horizonColor(ray, f.sun.xyz), haze * haze);
-        col = mix(col, air, haze);
+        col = mix(col, airlight(ray, haze, f), haze);
     }
     if (mode == 1) col = n * 0.5f + 0.5f;
     if (mode == 2) col = float3(1.f - saturate(log2(dist + 1.f) / log2(f.options.w + 1.f)));

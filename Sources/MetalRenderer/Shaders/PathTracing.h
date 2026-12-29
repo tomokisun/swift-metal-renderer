@@ -297,8 +297,7 @@ inline float3 traceRadiance(instance_acceleration_structure scene, const device 
         float3 p = r.origin + distance * r.direction;
         if (bounce == 0 && f.atmosphere.x > 0.f) {
             float t = exp(-distance * f.atmosphere.x);
-            result += weight * (1.f - t) *
-                      mix(float3(0.238f, 0.308f, 0.452f), horizonColor(r.direction, f.sun.xyz), square(1.f - t));
+            result += weight * (1.f - t) * airlight(r.direction, 1.f - t, f);
             weight *= t;
         }
         const device TraceObject& object = objects[hit.instance_id];

@@ -1,0 +1,56 @@
+[
+  {
+    "name": "RainWindow",
+    "subject": "rain",
+    "title": "雨の窓",
+    "width": 3840,
+    "height": 2560,
+    "spp": 2048,
+    "args": [
+      "--weather",
+      "midnight",
+      "--seed",
+      "52",
+      "--density",
+      "1.79",
+      "--focal",
+      "56",
+      "--distance",
+      "314",
+      "--roll",
+      "1.3",
+      "--stop",
+      "5.6",
+      "--ev",
+      "-1.1",
+      "--adaptive-filter"
+    ]
+  },
+  {
+    "name": "DryWindow",
+    "subject": "clear",
+    "title": "乾いた窓",
+    "width": 3840,
+    "height": 2560,
+    "spp": 2048,
+    "args": [
+      "--weather",
+      "midnight",
+      "--seed",
+      "52",
+      "--density",
+      "0",
+      "--focal",
+      "56",
+      "--distance",
+      "314",
+      "--roll",
+      "1.3",
+      "--stop",
+      "5.6",
+      "--ev",
+      "-1.1",
+      "--adaptive-filter"
+    ]
+  }
+]

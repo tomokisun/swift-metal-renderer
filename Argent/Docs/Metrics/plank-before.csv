@@ -1,0 +1,2 @@
+shot,mode,triangles,display,integrated,target,submitted,displayed,prepared_ms,first_presented_ms,total_ms,presented_fps,median_interval_ms,p95_interval_ms,median_gpu_ms_after8,start,end
+bistro,orbit-preview,115969,896x1371,291x445,96,96,95,100.0,202.9,3178.6,31.59,33.34,37.51,56.58,fair,fair

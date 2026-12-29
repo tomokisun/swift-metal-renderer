@@ -1,0 +1,81 @@
+[
+  {
+    "name": "Prism",
+    "subject": "prism",
+    "title": "分光",
+    "width": 3840,
+    "height": 2560,
+    "spp": 2048,
+    "resolution": 3072,
+    "photons": 1073741824,
+    "args": []
+  },
+  {
+    "name": "Neutral",
+    "subject": "prism",
+    "title": "分散を止めた対照",
+    "width": 3840,
+    "height": 2560,
+    "spp": 2048,
+    "resolution": 3072,
+    "photons": 1073741824,
+    "args": [
+      "--no-dispersion"
+    ]
+  },
+  {
+    "name": "Empty",
+    "subject": "fluted",
+    "title": "空のグラス",
+    "width": 3840,
+    "height": 2560,
+    "spp": 2048,
+    "resolution": 3072,
+    "photons": 1073741824,
+    "args": []
+  },
+  {
+    "name": "Water",
+    "subject": "water",
+    "title": "水",
+    "width": 3840,
+    "height": 2560,
+    "spp": 2048,
+    "resolution": 3072,
+    "photons": 1073741824,
+    "args": []
+  },
+  {
+    "name": "Tea",
+    "subject": "tea",
+    "title": "紅茶",
+    "width": 3840,
+    "height": 2560,
+    "spp": 2048,
+    "resolution": 3072,
+    "photons": 1073741824,
+    "args": []
+  },
+  {
+    "name": "Iced",
+    "subject": "iced",
+    "title": "氷と紅茶",
+    "width": 3840,
+    "height": 2560,
+    "spp": 2048,
+    "resolution": 3072,
+    "photons": 1073741824,
+    "args": []
+  },
+  {
+    "name": "Melt",
+    "subject": "melt",
+    "title": "氷の中の気泡",
+    "width": 3840,
+    "height": 2560,
+    "spp": 2048,
+    "resolution": 3072,
+    "photons": 1073741824,
+    "args": []
+  }
+]

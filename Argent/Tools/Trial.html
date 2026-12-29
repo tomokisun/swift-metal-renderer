@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' file: data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Argent　写真の見分け方</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;background:#101110;color:#f0eee9;font:16px/1.7 system-ui,-apple-system,"Hiragino Sans",sans-serif;--dim:#b6b4ae;--gold:#ecc188;--line:#383938}
+body{margin:0}
+header,main{max-width:1480px;width:92%;margin:auto}
+header{height:74px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+small,header,footer{font-family:ui-monospace,monospace;font-size:13px;letter-spacing:.08em;color:var(--dim)}
+header b{color:var(--gold);font-size:17px;letter-spacing:.24em}
+section{padding:clamp(18px,4vh,36px) 0 40px}
+h1,h2,h3{line-height:1.4;font-weight:560;margin:0}
+h1{font-size:clamp(24px,4vw,36px)}
+h2{font-size:clamp(19px,3.1vw,28px)}
+p{margin:12px 0;color:#c4c2bc}
+a{color:var(--gold);text-underline-offset:4px}
+button{font:inherit;padding:10px 19px;border:1px solid #656361;border-radius:9px;background:transparent;color:inherit;cursor:pointer}
+button.primary{background:var(--gold);border-color:var(--gold);color:#241c12;font-weight:600}
+button:not(:disabled):hover{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+button:disabled{cursor:wait}
+#entry,#end{max-width:820px;margin:6vh auto}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:min(100%,166vh);margin:20px auto}
+.pair button{padding:0;overflow:hidden;border-radius:6px;color:var(--dim);background:#1b1c1a;position:relative}
+.pair img{display:block;width:100%;object-fit:contain;aspect-ratio:4/3;pointer-events:none}
+.pair button span{display:block;padding:8px 0;text-align:center;font-weight:600}
+.pair.waiting img{visibility:hidden}
+progress{display:block;margin:16px auto 0;width:100%;height:5px;border:0;accent-color:var(--gold)}
+#trial{text-align:center}
+#total{font-size:44px;color:var(--gold);font-variant-numeric:tabular-nums}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:350px}
+dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#details article{border-top:1px solid var(--line);padding:16px 0;overflow-wrap:anywhere}
+#details img{width:min(47%,320px);aspect-ratio:4/3;vertical-align:top;margin:12px 2% 6px 0;border-radius:4px}
+#details p,#entry footer,#end footer{font:13px/1.65 system-ui,sans-serif}
+[hidden]{display:none!important}
+@media(max-width:680px) {
+header{height:51px;font-size:11px}
+.pair{grid-template-columns:1fr;gap:11px;max-width:min(100%,43svh);margin:14px auto}
+.pair button span{padding:4px 0;font-size:13px}
+#entry,#end{margin:2vh auto}
+section{padding-top:16px}
+#trial footer{font-size:11px}
+}
+</style>
+</head>
+<body>
+<header><b>ARGENT</b><span id="counter">目視テスト</span></header>
+<main>
+<section id="entry">
+<small>二択　／　端末内で実施</small>
+<h1>どちらがカメラで撮った写真？</h1>
+<p>1組に実写とCGが1枚ずつあります。実写だと思う方を選んでください。分からない場合もどちらかを選びます。時間制限はありません。</p>
+<p>題材はカメラ、コーヒー、雨の窓の3種類です。24問は各題材から8組ずつ、61問はすべての組を使います。順番と実写の位置は開始時に決まります。</p>
+<div class="actions"><button id="short" class="primary">24問で始める</button><button id="long">61問で始める</button></div>
+<footer>結果は最後に表示されます。回答は送信されません。途中でページを閉じると回答は失われます。実写は Wikimedia Commons の作品です。<a href="Credits.txt" target="_blank" rel="noopener">写真の出典と利用条件</a></footer>
+</section>
+<section id="trial" hidden>
+<h2>実写だと思う方を選択</h2>
+<progress id="done" value="0" max="24"></progress>
+<div class="pair waiting" id="pair"><button id="first" disabled><img alt="候補 A" draggable="false"><span>A</span></button><button id="second" disabled><img alt="候補 B" draggable="false"><span>B</span></button></div>
+<footer id="step">画像をクリックするか、1 または 2 のキーで回答できます。</footer>
+</section>
+<section id="end" hidden>
+<h2>実写を選んだ数</h2>
+<div id="total"></div>
+<dl id="groups"></dl>
+<p>これは今回の写真とCGを組み合わせたときの結果です。背景、製品の種類、編集、前に見たことのある画像なども手掛かりになります。</p>
+<div class="actions"><button id="save" class="primary">回答をJSONで保存</button><button id="again">最初の画面へ</button></div>
+<h3>答え合わせ</h3>
+<footer>各組の左が実写、右がCGです。比較用に双方の中央を4:3で切り出して同じ大きさの JPEG に揃えています。</footer>
+<div id="details"></div>
+</section>
+</main>
+<script type="application/json" id="data">/*LOCAL_TRIAL*/</script>
+<script>
+"use strict";
+const $=name=>document.getElementById(name);
+const catalog=JSON.parse($("data").textContent);
+const labels={camera:"カメラ",coffee:"コーヒー",rain:"雨の窓"};
+const buttons=[$("first"),$("second")];
+function shuffle(input){
+ const list=[...input];
+ for(let j=list.length-1;j>0;j--){
+  const k=Math.floor((j+1)*Math.random());
+  [list[j],list[k]]=[list[k],list[j]];
+ }
+ return list;
+}
+let deck=[],answers=[],opened=0,busy=true;
+function page(name){
+ for(const id of ["entry","trial","end"]) $(id).hidden=id!==name;
+ window.scrollTo(0,0);
+}
+function begin(all){
+ const list=[];
+ for(const key of Object.keys(labels)){
+  const source=shuffle(catalog.filter(x=>x.subject===key));
+  const pairs=all?source:source.slice(0,8);
+  const parity=Math.random()<.5?0:1;
+  const sides=shuffle(pairs.map((_,i)=>(i+parity)%2));
+  pairs.forEach((pair,i)=>list.push({pair,side:sides[i]}));
+ }
+ answers=[];deck=shuffle(list);
+ $("done").max=deck.length;
+ page("trial");
+ next();
+}
+async function next(){
+ const k=answers.length;
+ if(k===deck.length){finish();return}
+ const {pair,side}=deck[k];
+ $("counter").textContent=(k+1)+" / "+deck.length;
+ $("done").value=k;
+ $("pair").classList.add("waiting");
+ try{
+  await Promise.all(buttons.map((b,i)=>{
+   b.disabled=true;b.blur();
+   const img=b.querySelector("img");
+   img.src=i===side?pair.image:pair.synthetic;
+   return img.decode();
+  }));
+  $("pair").classList.remove("waiting");
+  opened=performance.now();
+  buttons.forEach(b=>{b.disabled=false});
+  busy=false;
+ }catch{
+  $("step").textContent="画像を開けませんでした。Plates フォルダと同じ場所にある Index.html を開いてください。";
+ }
+}
+function choose(selected){
+ if(busy||$("trial").hidden)return;
+ busy=true;
+ const {pair,side}=deck[answers.length];
+ answers.push({number:answers.length+1,reference:pair.id,cg:pair.render,renderSHA256:pair.renderSHA256,subject:pair.subject,
+  photo:side===0?"A":"B",selected:selected===0?"A":"B",correct:selected===side,milliseconds:Math.round(performance.now()-opened)});
+ next();
+}
+function finish(){
+ const count=answers.filter(x=>x.correct).length;
+ $("total").textContent=count+" / "+answers.length;
+ $("counter").textContent="完了";
+ $("groups").replaceChildren();
+ for(const [key,desc] of Object.entries(labels)){
+  const items=answers.filter(x=>x.subject===key);
+  const name=document.createElement("dt"),num=document.createElement("dd");
+  name.textContent=desc;num.textContent=items.filter(x=>x.correct).length+" / "+items.length;
+  $("groups").append(name,num);
+ }
+ $("details").replaceChildren();
+ deck.forEach(({pair},i)=>{
+  const row=document.createElement("article"),name=document.createElement("strong"),source=document.createElement("p");
+  name.textContent=(i+1)+"　"+(answers[i].correct?"正解":"不正解")+"　"+labels[pair.subject];
+  row.append(name,document.createElement("br"));
+  for(const path of [pair.image,pair.synthetic]){
+   const img=document.createElement("img");img.src=path;img.alt=path===pair.image?"実写":"CG";img.loading="lazy";row.append(img)
+  }
+  const a=document.createElement("a"),l=document.createElement("a");
+  a.href=pair.page;l.href=pair.license_page;a.textContent=pair.title;l.textContent=pair.license;
+  for(const link of [a,l]){link.rel="noopener noreferrer";link.target="_blank"}
+  source.append(a,"　",pair.author,"　",l);row.append(source);$("details").append(row);
+ });
+ page("end");
+}
+$("short").onclick=()=>begin(false);
+$("long").onclick=()=>begin(true);
+buttons.forEach((b,i)=>b.onclick=()=>choose(i));
+document.addEventListener("keydown",e=>{
+ if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||!["1","2"].includes(e.key)||$("trial").hidden)return;
+ e.preventDefault();choose(Number(e.key)-1);
+});
+$("save").onclick=()=>{
+ const link=document.createElement("a");
+ link.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,answers},null,2)],{type:"application/json"}));
+ link.download="Argent-Trial.json";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+$("again").onclick=()=>{answers=[];deck=[];$("counter").textContent="目視テスト";page("entry")};
+</script>
+</body>
+</html>

@@ -1,0 +1,1460 @@
+[
+  {
+    "frames" : [
+      {
+        "completeMS" : 4215.834875125438,
+        "gpuMS" : 80.98062500357628,
+        "presentedMS" : 0,
+        "samples" : 1,
+        "submitMS" : 4124.996458180249
+      },
+      {
+        "completeMS" : 4270.805916748941,
+        "gpuMS" : 121.35616689920425,
+        "presentedMS" : 4297.659166622907,
+        "samples" : 2,
+        "submitMS" : 4144.210500176996
+      },
+      {
+        "completeMS" : 4331.824624910951,
+        "gpuMS" : 106.26237513497472,
+        "presentedMS" : 4357.66104189679,
+        "samples" : 3,
+        "submitMS" : 4223.8746248185635
+      },
+      {
+        "completeMS" : 4384.894833434373,
+        "gpuMS" : 98.68837520480156,
+        "presentedMS" : 4407.662458252162,
+        "samples" : 4,
+        "submitMS" : 4283.774041570723
+      },
+      {
+        "completeMS" : 4449.359625112265,
+        "gpuMS" : 104.44816667586565,
+        "presentedMS" : 4477.664541918784,
+        "samples" : 5,
+        "submitMS" : 4343.757041729987
+      },
+      {
+        "completeMS" : 4488.037750124931,
+        "gpuMS" : 83.80479132756591,
+        "presentedMS" : 4507.665416691452,
+        "samples" : 6,
+        "submitMS" : 4403.79804186523
+      },
+      {
+        "completeMS" : 4539.941499941051,
+        "gpuMS" : 75.11791680008173,
+        "presentedMS" : 4567.667208146304,
+        "samples" : 7,
+        "submitMS" : 4463.770749978721
+      },
+      {
+        "completeMS" : 4617.014916613698,
+        "gpuMS" : 112.16895841062069,
+        "presentedMS" : 4637.6692918129265,
+        "samples" : 8,
+        "submitMS" : 4503.781250212342
+      },
+      {
+        "completeMS" : 4685.842541512102,
+        "gpuMS" : 136.5643749013543,
+        "presentedMS" : 4707.671375013888,
+        "samples" : 9,
+        "submitMS" : 4548.9023751579225
+      },
+      {
+        "completeMS" : 4744.22345822677,
+        "gpuMS" : 120.06254168227315,
+        "presentedMS" : 4767.673125024885,
+        "samples" : 10,
+        "submitMS" : 4623.771749902517
+      },
+      {
+        "completeMS" : 4812.8957082517445,
+        "gpuMS" : 108.78670820966363,
+        "presentedMS" : 4837.675208225846,
+        "samples" : 11,
+        "submitMS" : 4703.7794585339725
+      },
+      {
+        "completeMS" : 4870.909375138581,
+        "gpuMS" : 106.53366660699248,
+        "presentedMS" : 4897.676916792989,
+        "samples" : 12,
+        "submitMS" : 4763.796708546579
+      },
+      {
+        "completeMS" : 4924.8086665757,
+        "gpuMS" : 99.9231250025332,
+        "presentedMS" : 4947.6784584112465,
+        "samples" : 13,
+        "submitMS" : 4823.773333337158
+      },
+      {
+        "completeMS" : 4998.061791528016,
+        "gpuMS" : 113.95704140886664,
+        "presentedMS" : 5017.680500168353,
+        "samples" : 14,
+        "submitMS" : 4883.769333362579
+      },
+      {
+        "completeMS" : 5052.798458375037,
+        "gpuMS" : 108.00100024789572,
+        "presentedMS" : 5077.682291623205,
+        "samples" : 15,
+        "submitMS" : 4943.7755001708865
+      },
+      {
+        "completeMS" : 5122.833875007927,
+        "gpuMS" : 118.36087517440319,
+        "presentedMS" : 5147.684291470796,
+        "samples" : 16,
+        "submitMS" : 5003.790750168264
+      },
+      {
+        "completeMS" : 5173.196000047028,
+        "gpuMS" : 109.13824988529086,
+        "presentedMS" : 5187.685499899089,
+        "samples" : 17,
+        "submitMS" : 5062.807125039399
+      },
+      {
+        "completeMS" : 5232.327708508819,
+        "gpuMS" : 90.19625000655651,
+        "presentedMS" : 5247.687333263457,
+        "samples" : 18,
+        "submitMS" : 5129.110416863114
+      },
+      {
+        "completeMS" : 5295.826875139028,
+        "gpuMS" : 109.6461252309382,
+        "presentedMS" : 5307.68912518397,
+        "samples" : 19,
+        "submitMS" : 5183.762500062585
+      },
+      {
+        "completeMS" : 5366.724958177656,
+        "gpuMS" : 118.86133346706629,
+        "presentedMS" : 5377.691125031561,
+        "samples" : 20,
+        "submitMS" : 5243.793250061572
+      },
+      {
+        "completeMS" : 5421.336750034243,
+        "gpuMS" : 112.53670835867524,
+        "presentedMS" : 5437.692916486412,
+        "samples" : 21,
+        "submitMS" : 5303.76954190433
+      },
+      {
+        "completeMS" : 5498.83170844987,
+        "gpuMS" : 114.48675021529198,
+        "presentedMS" : 5517.695249989629,
+        "samples" : 22,
+        "submitMS" : 5383.827791549265
+      },
+      {
+        "completeMS" : 5552.402500063181,
+        "gpuMS" : 122.91608331725001,
+        "presentedMS" : 5567.696791607887,
+        "samples" : 23,
+        "submitMS" : 5428.7048750557005
+      },
+      {
+        "completeMS" : 5627.709083259106,
+        "gpuMS" : 117.91958333924413,
+        "presentedMS" : 5637.698833364993,
+        "samples" : 24,
+        "submitMS" : 5508.790249936283
+      },
+      {
+        "completeMS" : 5681.760750245303,
+        "gpuMS" : 114.8462500423193,
+        "presentedMS" : 5697.700666729361,
+        "samples" : 25,
+        "submitMS" : 5563.804458361119
+      },
+      {
+        "completeMS" : 5736.940958537161,
+        "gpuMS" : 88.404958602041,
+        "presentedMS" : 5747.702083550394,
+        "samples" : 26,
+        "submitMS" : 5643.804375082254
+      },
+      {
+        "completeMS" : 5799.836583435535,
+        "gpuMS" : 109.78195816278458,
+        "presentedMS" : 5817.704166751355,
+        "samples" : 27,
+        "submitMS" : 5688.795916736126
+      },
+      {
+        "completeMS" : 5881.492791697383,
+        "gpuMS" : 136.7000420577824,
+        "presentedMS" : 5897.706541698426,
+        "samples" : 28,
+        "submitMS" : 5743.822750169784
+      },
+      {
+        "completeMS" : 5935.866041574627,
+        "gpuMS" : 126.69679149985313,
+        "presentedMS" : 0,
+        "samples" : 29,
+        "submitMS" : 5808.815833181143
+      },
+      {
+        "completeMS" : 6020.946458447725,
+        "gpuMS" : 128.12212482094765,
+        "presentedMS" : 6047.711041755974,
+        "samples" : 30,
+        "submitMS" : 5888.886708300561
+      },
+      {
+        "completeMS" : 6077.787875197828,
+        "gpuMS" : 106.78245825693011,
+        "presentedMS" : 6097.712500020862,
+        "samples" : 31,
+        "submitMS" : 5943.831958342344
+      },
+      {
+        "completeMS" : 6150.860166642815,
+        "gpuMS" : 121.46375002339482,
+        "presentedMS" : 6177.714916877449,
+        "samples" : 32,
+        "submitMS" : 6028.98845821619
+      }
+    ],
+    "gpu" : "Apple M5 Max",
+    "height" : 755,
+    "integratedHeight" : 703,
+    "integratedWidth" : 1210,
+    "lighting" : "slit",
+    "mode" : "orbit-preview",
+    "operatingSystem" : "Version 27.0.1 (Build 26A434)",
+    "prepareMS" : 4099.602249916643,
+    "shot" : "prism",
+    "targetSamples" : 32,
+    "thermalEnd" : "nominal",
+    "thermalStart" : "nominal",
+    "triangles" : 9410,
+    "wallMS" : 6177.714916877449,
+    "width" : 1300
+  },
+  {
+    "frames" : [
+      {
+        "completeMS" : 1035.9889166429639,
+        "gpuMS" : 56.9456247612834,
+        "presentedMS" : 0,
+        "samples" : 1,
+        "submitMS" : 975.6053746677935
+      },
+      {
+        "completeMS" : 1099.0751250647008,
+        "gpuMS" : 103.11266640201211,
+        "presentedMS" : 1119.403041433543,
+        "samples" : 2,
+        "submitMS" : 995.505666360259
+      },
+      {
+        "completeMS" : 1147.2048331052065,
+        "gpuMS" : 78.704624902457,
+        "presentedMS" : 1169.4045416079462,
+        "samples" : 3,
+        "submitMS" : 1055.5055416189134
+      },
+      {
+        "completeMS" : 1200.901750009507,
+        "gpuMS" : 84.87362507730722,
+        "presentedMS" : 1229.4063749723136,
+        "samples" : 4,
+        "submitMS" : 1115.5371246859431
+      },
+      {
+        "completeMS" : 1295.037250034511,
+        "gpuMS" : 139.14387486875057,
+        "presentedMS" : 1319.4089997559786,
+        "samples" : 5,
+        "submitMS" : 1155.4930415004492
+      },
+      {
+        "completeMS" : 1340.048416517675,
+        "gpuMS" : 121.54350010678172,
+        "presentedMS" : 1359.410208184272,
+        "samples" : 6,
+        "submitMS" : 1215.495249722153
+      },
+      {
+        "completeMS" : 1405.2977496758103,
+        "gpuMS" : 102.055124938488,
+        "presentedMS" : 1429.4122913852334,
+        "samples" : 7,
+        "submitMS" : 1300.6746666505933
+      },
+      {
+        "completeMS" : 1454.962708055973,
+        "gpuMS" : 99.53387500718236,
+        "presentedMS" : 1479.4138330034912,
+        "samples" : 8,
+        "submitMS" : 1354.8100413754582
+      },
+      {
+        "completeMS" : 1500.5206246860325,
+        "gpuMS" : 84.64966667816043,
+        "presentedMS" : 1519.41499998793,
+        "samples" : 9,
+        "submitMS" : 1415.5093748122454
+      },
+      {
+        "completeMS" : 1550.4863751120865,
+        "gpuMS" : 88.67979189381003,
+        "presentedMS" : 1569.4164582528174,
+        "samples" : 10,
+        "submitMS" : 1460.6804167851806
+      },
+      {
+        "completeMS" : 1628.0546667985618,
+        "gpuMS" : 111.95074999704957,
+        "presentedMS" : 1649.4188751094043,
+        "samples" : 11,
+        "submitMS" : 1515.5217917636037
+      },
+      {
+        "completeMS" : 1668.5373750515282,
+        "gpuMS" : 112.50662477687001,
+        "presentedMS" : 1689.420041628182,
+        "samples" : 12,
+        "submitMS" : 1555.3445001132786
+      },
+      {
+        "completeMS" : 1707.993125077337,
+        "gpuMS" : 72.12650030851364,
+        "presentedMS" : 1729.4212081469595,
+        "samples" : 13,
+        "submitMS" : 1635.5126248672605
+      },
+      {
+        "completeMS" : 1764.319374691695,
+        "gpuMS" : 89.38849996775389,
+        "presentedMS" : 1789.423041511327,
+        "samples" : 14,
+        "submitMS" : 1674.5619582943618
+      },
+      {
+        "completeMS" : 1831.4387914724648,
+        "gpuMS" : 111.49745853617787,
+        "presentedMS" : 1859.4251247122884,
+        "samples" : 15,
+        "submitMS" : 1715.5375834554434
+      },
+      {
+        "completeMS" : 1896.289374679327,
+        "gpuMS" : 118.95162472501397,
+        "presentedMS" : 1919.4269580766559,
+        "samples" : 16,
+        "submitMS" : 1774.7016251087189
+      },
+      {
+        "completeMS" : 1989.1978749074042,
+        "gpuMS" : 147.91108341887593,
+        "presentedMS" : 2009.429583325982,
+        "samples" : 17,
+        "submitMS" : 1840.9140831790864
+      },
+      {
+        "completeMS" : 2068.4714163653553,
+        "gpuMS" : 152.64287497848272,
+        "presentedMS" : 2089.4319997169077,
+        "samples" : 18,
+        "submitMS" : 1915.518291760236
+      },
+      {
+        "completeMS" : 2139.520874712616,
+        "gpuMS" : 143.52958323433995,
+        "presentedMS" : 2159.4340414740145,
+        "samples" : 19,
+        "submitMS" : 1995.563874952495
+      },
+      {
+        "completeMS" : 2196.4787081815302,
+        "gpuMS" : 115.61987502500415,
+        "presentedMS" : 2219.4358333945274,
+        "samples" : 20,
+        "submitMS" : 2075.551583431661
+      },
+      {
+        "completeMS" : 2247.7168748155236,
+        "gpuMS" : 91.76216647028923,
+        "presentedMS" : 2269.4372916594148,
+        "samples" : 21,
+        "submitMS" : 2155.5489166639745
+      },
+      {
+        "completeMS" : 2306.5720833837986,
+        "gpuMS" : 90.63275018706918,
+        "presentedMS" : 2329.4390831142664,
+        "samples" : 22,
+        "submitMS" : 2215.5595417134464
+      },
+      {
+        "completeMS" : 2353.8532913662493,
+        "gpuMS" : 97.94470807537436,
+        "presentedMS" : 2379.440624732524,
+        "samples" : 23,
+        "submitMS" : 2255.521083250642
+      },
+      {
+        "completeMS" : 2388.5685834102333,
+        "gpuMS" : 73.12950026243925,
+        "presentedMS" : 2409.441541414708,
+        "samples" : 24,
+        "submitMS" : 2314.951333217323
+      },
+      {
+        "completeMS" : 2430.9518332593143,
+        "gpuMS" : 62.1112915687263,
+        "presentedMS" : 2459.4429996795952,
+        "samples" : 25,
+        "submitMS" : 2360.760458279401
+      },
+      {
+        "completeMS" : 2518.0741250514984,
+        "gpuMS" : 121.63279158994555,
+        "presentedMS" : 2539.4453331828117,
+        "samples" : 26,
+        "submitMS" : 2395.58112481609
+      },
+      {
+        "completeMS" : 2593.617916572839,
+        "gpuMS" : 152.385541703552,
+        "presentedMS" : 2619.4477500393987,
+        "samples" : 27,
+        "submitMS" : 2440.9009581431746
+      },
+      {
+        "completeMS" : 2652.935499791056,
+        "gpuMS" : 117.00870841741562,
+        "presentedMS" : 2679.4495414942503,
+        "samples" : 28,
+        "submitMS" : 2535.556458402425
+      },
+      {
+        "completeMS" : 2707.3519164696336,
+        "gpuMS" : 103.64974988624454,
+        "presentedMS" : 2729.4510416686535,
+        "samples" : 29,
+        "submitMS" : 2600.673666689545
+      },
+      {
+        "completeMS" : 2745.743458159268,
+        "gpuMS" : 81.53874985873699,
+        "presentedMS" : 2769.452208187431,
+        "samples" : 30,
+        "submitMS" : 2660.762583371252
+      },
+      {
+        "completeMS" : 2806.121749803424,
+        "gpuMS" : 89.68024980276823,
+        "presentedMS" : 2829.454000107944,
+        "samples" : 31,
+        "submitMS" : 2715.55829141289
+      },
+      {
+        "completeMS" : 2883.5785831324756,
+        "gpuMS" : 127.13104160502553,
+        "presentedMS" : 2909.4564164988697,
+        "samples" : 32,
+        "submitMS" : 2755.5849999189377
+      }
+    ],
+    "gpu" : "Apple M5 Max",
+    "height" : 755,
+    "integratedHeight" : 703,
+    "integratedWidth" : 1210,
+    "lighting" : "sun",
+    "mode" : "orbit-preview",
+    "operatingSystem" : "Version 27.0.1 (Build 26A434)",
+    "prepareMS" : 952.7842914685607,
+    "shot" : "fluted",
+    "targetSamples" : 32,
+    "thermalEnd" : "nominal",
+    "thermalStart" : "nominal",
+    "triangles" : 120334,
+    "wallMS" : 2909.4564164988697,
+    "width" : 1300
+  },
+  {
+    "frames" : [
+      {
+        "completeMS" : 1039.9359581060708,
+        "gpuMS" : 98.83287455886602,
+        "presentedMS" : 0,
+        "samples" : 1,
+        "submitMS" : 937.8920830786228
+      },
+      {
+        "completeMS" : 1110.7053747400641,
+        "gpuMS" : 144.68500018119812,
+        "presentedMS" : 1131.7242081277072,
+        "samples" : 2,
+        "submitMS" : 957.8215833753347
+      },
+      {
+        "completeMS" : 1179.4389998540282,
+        "gpuMS" : 121.35262507945299,
+        "presentedMS" : 1201.7263332381845,
+        "samples" : 3,
+        "submitMS" : 1057.5565830804408
+      },
+      {
+        "completeMS" : 1238.8609582558274,
+        "gpuMS" : 121.45324982702732,
+        "presentedMS" : 1261.728166602552,
+        "samples" : 4,
+        "submitMS" : 1117.0502500608563
+      },
+      {
+        "completeMS" : 1286.7243750952184,
+        "gpuMS" : 89.47924990206957,
+        "presentedMS" : 1311.7295834235847,
+        "samples" : 5,
+        "submitMS" : 1196.8859997577965
+      },
+      {
+        "completeMS" : 1380.8641247451305,
+        "gpuMS" : 121.07437523081899,
+        "presentedMS" : 1401.7322082072496,
+        "samples" : 6,
+        "submitMS" : 1257.8143333084881
+      },
+      {
+        "completeMS" : 1489.4545832648873,
+        "gpuMS" : 189.24337485805154,
+        "presentedMS" : 1511.73545839265,
+        "samples" : 7,
+        "submitMS" : 1297.8174164891243
+      },
+      {
+        "completeMS" : 1533.7586663663387,
+        "gpuMS" : 135.3617082349956,
+        "presentedMS" : 1561.7370000109076,
+        "samples" : 8,
+        "submitMS" : 1397.8351247496903
+      },
+      {
+        "completeMS" : 1605.3811251185834,
+        "gpuMS" : 107.07637527957559,
+        "presentedMS" : 1631.7390417680144,
+        "samples" : 9,
+        "submitMS" : 1497.8654165752232
+      },
+      {
+        "completeMS" : 1680.709291715175,
+        "gpuMS" : 136.92608335986733,
+        "presentedMS" : 1701.7411249689758,
+        "samples" : 10,
+        "submitMS" : 1543.2969997636974
+      },
+      {
+        "completeMS" : 1744.7362914681435,
+        "gpuMS" : 127.2367499768734,
+        "presentedMS" : 1771.7431667260826,
+        "samples" : 11,
+        "submitMS" : 1617.129708174616
+      },
+      {
+        "completeMS" : 1802.7212917804718,
+        "gpuMS" : 103.88058330863714,
+        "presentedMS" : 1821.7447083443403,
+        "samples" : 12,
+        "submitMS" : 1697.8732501156628
+      },
+      {
+        "completeMS" : 1845.7852913998067,
+        "gpuMS" : 87.04979158937931,
+        "presentedMS" : 1871.7461666092277,
+        "samples" : 13,
+        "submitMS" : 1757.8874165192246
+      },
+      {
+        "completeMS" : 1895.4786248505116,
+        "gpuMS" : 77.68495846539736,
+        "presentedMS" : 1921.7476667836308,
+        "samples" : 14,
+        "submitMS" : 1817.4754166975617
+      },
+      {
+        "completeMS" : 1960.704458411783,
+        "gpuMS" : 102.91154170408845,
+        "presentedMS" : 1981.749416794628,
+        "samples" : 15,
+        "submitMS" : 1857.4394998140633
+      },
+      {
+        "completeMS" : 2022.760875057429,
+        "gpuMS" : 119.31045819073915,
+        "presentedMS" : 2041.751249693334,
+        "samples" : 16,
+        "submitMS" : 1903.0920416116714
+      },
+      {
+        "completeMS" : 2078.6536666564643,
+        "gpuMS" : 99.70425022765994,
+        "presentedMS" : 2101.752999704331,
+        "samples" : 17,
+        "submitMS" : 1977.8580414131284
+      },
+      {
+        "completeMS" : 2150.1609166152775,
+        "gpuMS" : 112.79008304700255,
+        "presentedMS" : 2171.7551248148084,
+        "samples" : 18,
+        "submitMS" : 2036.8859581649303
+      },
+      {
+        "completeMS" : 2228.7077917717397,
+        "gpuMS" : 130.48933306708932,
+        "presentedMS" : 2251.7574997618794,
+        "samples" : 19,
+        "submitMS" : 2097.843375056982
+      },
+      {
+        "completeMS" : 2326.275416649878,
+        "gpuMS" : 167.7381251938641,
+        "presentedMS" : 2351.760500110686,
+        "samples" : 20,
+        "submitMS" : 2157.570749986917
+      },
+      {
+        "completeMS" : 2403.724958188832,
+        "gpuMS" : 165.38687516003847,
+        "presentedMS" : 2431.762875057757,
+        "samples" : 21,
+        "submitMS" : 2237.8820832818747
+      },
+      {
+        "completeMS" : 2468.165666796267,
+        "gpuMS" : 129.3838331475854,
+        "presentedMS" : 2491.7646665126085,
+        "samples" : 22,
+        "submitMS" : 2337.8638750873506
+      },
+      {
+        "completeMS" : 2542.7302913740277,
+        "gpuMS" : 124.47441695258021,
+        "presentedMS" : 2561.7667082697153,
+        "samples" : 23,
+        "submitMS" : 2417.865208350122
+      },
+      {
+        "completeMS" : 2597.0714166760445,
+        "gpuMS" : 118.77287505194545,
+        "presentedMS" : 2621.768541634083,
+        "samples" : 24,
+        "submitMS" : 2477.87620825693
+      },
+      {
+        "completeMS" : 2638.67300003767,
+        "gpuMS" : 80.29050007462502,
+        "presentedMS" : 2661.7697500623763,
+        "samples" : 25,
+        "submitMS" : 2557.921374682337
+      },
+      {
+        "completeMS" : 2722.3148331977427,
+        "gpuMS" : 104.17987499386072,
+        "presentedMS" : 2741.7720830999315,
+        "samples" : 26,
+        "submitMS" : 2617.8564582951367
+      },
+      {
+        "completeMS" : 2767.1336247585714,
+        "gpuMS" : 108.93704183399677,
+        "presentedMS" : 2791.7736247181892,
+        "samples" : 27,
+        "submitMS" : 2657.868249807507
+      },
+      {
+        "completeMS" : 2825.108999852091,
+        "gpuMS" : 86.52487536892295,
+        "presentedMS" : 2851.7753332853317,
+        "samples" : 28,
+        "submitMS" : 2737.8855417482555
+      },
+      {
+        "completeMS" : 2899.7492496855557,
+        "gpuMS" : 121.47991685196757,
+        "presentedMS" : 2921.777416486293,
+        "samples" : 29,
+        "submitMS" : 2777.873458340764
+      },
+      {
+        "completeMS" : 2952.723208349198,
+        "gpuMS" : 114.28062478080392,
+        "presentedMS" : 2971.7788747511804,
+        "samples" : 30,
+        "submitMS" : 2837.887458037585
+      },
+      {
+        "completeMS" : 2989.8861665278673,
+        "gpuMS" : 70.92295866459608,
+        "presentedMS" : 3011.780083179474,
+        "samples" : 31,
+        "submitMS" : 2917.88591677323
+      },
+      {
+        "completeMS" : 3037.7513747662306,
+        "gpuMS" : 77.00504129752517,
+        "presentedMS" : 3061.7816247977316,
+        "samples" : 32,
+        "submitMS" : 2957.910833414644
+      }
+    ],
+    "gpu" : "Apple M5 Max",
+    "height" : 755,
+    "integratedHeight" : 703,
+    "integratedWidth" : 1210,
+    "lighting" : "sun",
+    "mode" : "orbit-preview",
+    "operatingSystem" : "Version 27.0.1 (Build 26A434)",
+    "prepareMS" : 916.7895833961666,
+    "shot" : "water",
+    "targetSamples" : 32,
+    "thermalEnd" : "nominal",
+    "thermalStart" : "nominal",
+    "triangles" : 163102,
+    "wallMS" : 3061.7816247977316,
+    "width" : 1300
+  },
+  {
+    "frames" : [
+      {
+        "completeMS" : 1015.8064998686314,
+        "gpuMS" : 58.013999834656715,
+        "presentedMS" : 0,
+        "samples" : 1,
+        "submitMS" : 951.0883749462664
+      },
+      {
+        "completeMS" : 1065.0292914360762,
+        "gpuMS" : 89.1046249307692,
+        "presentedMS" : 1084.9003749899566,
+        "samples" : 2,
+        "submitMS" : 970.9829166531563
+      },
+      {
+        "completeMS" : 1111.806916538626,
+        "gpuMS" : 80.40887489914894,
+        "presentedMS" : 1134.9018746986985,
+        "samples" : 3,
+        "submitMS" : 1030.9916664846241
+      },
+      {
+        "completeMS" : 1155.7876248843968,
+        "gpuMS" : 82.02395867556334,
+        "presentedMS" : 1174.903083126992,
+        "samples" : 4,
+        "submitMS" : 1069.9632917530835
+      },
+      {
+        "completeMS" : 1215.7905832864344,
+        "gpuMS" : 83.98208348080516,
+        "presentedMS" : 1234.904833137989,
+        "samples" : 5,
+        "submitMS" : 1131.0036247596145
+      },
+      {
+        "completeMS" : 1288.6271248571575,
+        "gpuMS" : 117.82962502911687,
+        "presentedMS" : 1314.9072080850601,
+        "samples" : 6,
+        "submitMS" : 1169.9851667508483
+      },
+      {
+        "completeMS" : 1359.790458343923,
+        "gpuMS" : 128.49241634830832,
+        "presentedMS" : 1384.9092917516828,
+        "samples" : 7,
+        "submitMS" : 1230.9897080995142
+      },
+      {
+        "completeMS" : 1435.5667913332582,
+        "gpuMS" : 138.90341622754931,
+        "presentedMS" : 1454.9114163964987,
+        "samples" : 8,
+        "submitMS" : 1296.333458274603
+      },
+      {
+        "completeMS" : 1503.8584996946156,
+        "gpuMS" : 130.9728752821684,
+        "presentedMS" : 1524.913374800235,
+        "samples" : 9,
+        "submitMS" : 1370.989041402936
+      },
+      {
+        "completeMS" : 1566.8115415610373,
+        "gpuMS" : 114.69474993646145,
+        "presentedMS" : 1594.9154999107122,
+        "samples" : 10,
+        "submitMS" : 1451.0774165391922
+      },
+      {
+        "completeMS" : 1629.8515414819121,
+        "gpuMS" : 117.95574985444546,
+        "presentedMS" : 1654.9172499217093,
+        "samples" : 11,
+        "submitMS" : 1511.03683328256
+      },
+      {
+        "completeMS" : 1671.0900831967592,
+        "gpuMS" : 94.22837477177382,
+        "presentedMS" : 1694.918416440487,
+        "samples" : 12,
+        "submitMS" : 1576.5022081322968
+      },
+      {
+        "completeMS" : 1726.7989167012274,
+        "gpuMS" : 90.2289585210383,
+        "presentedMS" : 1754.9202917143703,
+        "samples" : 13,
+        "submitMS" : 1636.2020415253937
+      },
+      {
+        "completeMS" : 1783.2538331858814,
+        "gpuMS" : 86.98812499642372,
+        "presentedMS" : 1804.9217080697417,
+        "samples" : 14,
+        "submitMS" : 1691.0144165158272
+      },
+      {
+        "completeMS" : 1815.0737080723047,
+        "gpuMS" : 77.2927082143724,
+        "presentedMS" : 1834.922583308071,
+        "samples" : 15,
+        "submitMS" : 1736.4175417460501
+      },
+      {
+        "completeMS" : 1869.1742499358952,
+        "gpuMS" : 77.41433335468173,
+        "presentedMS" : 1884.9240830168128,
+        "samples" : 16,
+        "submitMS" : 1790.9945831634104
+      },
+      {
+        "completeMS" : 1970.9374164231122,
+        "gpuMS" : 139.15350008755922,
+        "presentedMS" : 1994.927333202213,
+        "samples" : 17,
+        "submitMS" : 1831.0336247086525
+      },
+      {
+        "completeMS" : 2032.1237915195525,
+        "gpuMS" : 155.47579200938344,
+        "presentedMS" : 2054.929208010435,
+        "samples" : 18,
+        "submitMS" : 1876.1937082745135
+      },
+      {
+        "completeMS" : 2098.795958328992,
+        "gpuMS" : 107.58099984377623,
+        "presentedMS" : 2124.931249767542,
+        "samples" : 19,
+        "submitMS" : 1990.9013332799077
+      },
+      {
+        "completeMS" : 2199.5118749327958,
+        "gpuMS" : 147.46237499639392,
+        "presentedMS" : 2224.9342501163483,
+        "samples" : 20,
+        "submitMS" : 2050.3162080422044
+      },
+      {
+        "completeMS" : 2255.8559998869896,
+        "gpuMS" : 143.0685413070023,
+        "presentedMS" : 2274.9357083812356,
+        "samples" : 21,
+        "submitMS" : 2111.0356664285064
+      },
+      {
+        "completeMS" : 2332.24487490952,
+        "gpuMS" : 120.91987486928701,
+        "presentedMS" : 2354.9381247721612,
+        "samples" : 22,
+        "submitMS" : 2211.018375121057
+      },
+      {
+        "completeMS" : 2394.8084581643343,
+        "gpuMS" : 122.04575026407838,
+        "presentedMS" : 2414.9398747831583,
+        "samples" : 23,
+        "submitMS" : 2271.021291613579
+      },
+      {
+        "completeMS" : 2446.827291510999,
+        "gpuMS" : 95.4049164429307,
+        "presentedMS" : 2474.941708147526,
+        "samples" : 24,
+        "submitMS" : 2351.0275832377374
+      },
+      {
+        "completeMS" : 2509.127041324973,
+        "gpuMS" : 97.77129162102938,
+        "presentedMS" : 2534.9434167146683,
+        "samples" : 25,
+        "submitMS" : 2411.0260833986104
+      },
+      {
+        "completeMS" : 2566.4003333076835,
+        "gpuMS" : 109.79708330705762,
+        "presentedMS" : 2594.94520816952,
+        "samples" : 26,
+        "submitMS" : 2456.2277500517666
+      },
+      {
+        "completeMS" : 2638.9079997316003,
+        "gpuMS" : 122.12283350527287,
+        "presentedMS" : 2664.9472913704813,
+        "samples" : 27,
+        "submitMS" : 2516.3896246813238
+      },
+      {
+        "completeMS" : 2671.533833257854,
+        "gpuMS" : 94.51804170385003,
+        "presentedMS" : 2694.948208052665,
+        "samples" : 28,
+        "submitMS" : 2576.6671667806804
+      },
+      {
+        "completeMS" : 2713.9617083594203,
+        "gpuMS" : 61.806374695152044,
+        "presentedMS" : 2734.949375037104,
+        "samples" : 29,
+        "submitMS" : 2651.027124840766
+      },
+      {
+        "completeMS" : 2766.192958224565,
+        "gpuMS" : 71.5584997087717,
+        "presentedMS" : 2784.950833301991,
+        "samples" : 30,
+        "submitMS" : 2691.0326667129993
+      },
+      {
+        "completeMS" : 2814.9327081628144,
+        "gpuMS" : 82.91979180648923,
+        "presentedMS" : 2834.952374920249,
+        "samples" : 31,
+        "submitMS" : 2731.047499924898
+      },
+      {
+        "completeMS" : 2891.303041484207,
+        "gpuMS" : 120.65462488681078,
+        "presentedMS" : 2914.9547084234655,
+        "samples" : 32,
+        "submitMS" : 2770.3142082318664
+      }
+    ],
+    "gpu" : "Apple M5 Max",
+    "height" : 755,
+    "integratedHeight" : 703,
+    "integratedWidth" : 1210,
+    "lighting" : "sun",
+    "mode" : "orbit-preview",
+    "operatingSystem" : "Version 27.0.1 (Build 26A434)",
+    "prepareMS" : 932.8618333674967,
+    "shot" : "tea",
+    "targetSamples" : 32,
+    "thermalEnd" : "nominal",
+    "thermalStart" : "nominal",
+    "triangles" : 163102,
+    "wallMS" : 2914.9547084234655,
+    "width" : 1300
+  },
+  {
+    "frames" : [
+      {
+        "completeMS" : 952.4674168787897,
+        "gpuMS" : 62.884291633963585,
+        "presentedMS" : 0,
+        "samples" : 1,
+        "submitMS" : 886.8642086163163
+      },
+      {
+        "completeMS" : 1032.418250106275,
+        "gpuMS" : 123.30004153773189,
+        "presentedMS" : 1051.6714584082365,
+        "samples" : 2,
+        "submitMS" : 907.6449167914689
+      },
+      {
+        "completeMS" : 1088.4726666845381,
+        "gpuMS" : 120.91879174113274,
+        "presentedMS" : 1111.6733332164586,
+        "samples" : 3,
+        "submitMS" : 967.0197083614767
+      },
+      {
+        "completeMS" : 1148.3622500672936,
+        "gpuMS" : 99.76383345201612,
+        "presentedMS" : 1171.6750832274556,
+        "samples" : 4,
+        "submitMS" : 1047.791083343327
+      },
+      {
+        "completeMS" : 1211.9761668145657,
+        "gpuMS" : 103.84483356028795,
+        "presentedMS" : 1231.6768751479685,
+        "samples" : 5,
+        "submitMS" : 1107.7745836228132
+      },
+      {
+        "completeMS" : 1315.0277500972152,
+        "gpuMS" : 147.25241670385003,
+        "presentedMS" : 1341.680083423853,
+        "samples" : 6,
+        "submitMS" : 1167.4535418860614
+      },
+      {
+        "completeMS" : 1379.760166630149,
+        "gpuMS" : 149.28349992260337,
+        "presentedMS" : 1401.6818748787045,
+        "samples" : 7,
+        "submitMS" : 1227.7658334933221
+      },
+      {
+        "completeMS" : 1438.4922916069627,
+        "gpuMS" : 110.18562503159046,
+        "presentedMS" : 1461.6836248897016,
+        "samples" : 8,
+        "submitMS" : 1327.7693749405444
+      },
+      {
+        "completeMS" : 1498.3507082797587,
+        "gpuMS" : 109.82479155063629,
+        "presentedMS" : 1531.6857500001788,
+        "samples" : 9,
+        "submitMS" : 1387.7587500028312
+      },
+      {
+        "completeMS" : 1618.765958584845,
+        "gpuMS" : 170.58262508362532,
+        "presentedMS" : 1641.689000185579,
+        "samples" : 10,
+        "submitMS" : 1447.7975415065885
+      },
+      {
+        "completeMS" : 1696.9144167378545,
+        "gpuMS" : 183.22599958628416,
+        "presentedMS" : 1721.6913751326501,
+        "samples" : 11,
+        "submitMS" : 1506.769041530788
+      },
+      {
+        "completeMS" : 1780.4826251231134,
+        "gpuMS" : 152.79945824295282,
+        "presentedMS" : 1801.6937081702054,
+        "samples" : 12,
+        "submitMS" : 1627.227250020951
+      },
+      {
+        "completeMS" : 1864.8702916689217,
+        "gpuMS" : 156.37987526133657,
+        "presentedMS" : 1891.696416772902,
+        "samples" : 13,
+        "submitMS" : 1707.7771252952516
+      },
+      {
+        "completeMS" : 1923.5231666825712,
+        "gpuMS" : 135.21054154261947,
+        "presentedMS" : 1951.698166783899,
+        "samples" : 14,
+        "submitMS" : 1787.8122082911432
+      },
+      {
+        "completeMS" : 1981.246749870479,
+        "gpuMS" : 107.63325029984117,
+        "presentedMS" : 2001.6996669583023,
+        "samples" : 15,
+        "submitMS" : 1873.2734168879688
+      },
+      {
+        "completeMS" : 2128.264291677624,
+        "gpuMS" : 194.85750002786517,
+        "presentedMS" : 2151.7041665501893,
+        "samples" : 16,
+        "submitMS" : 1932.8710832633078
+      },
+      {
+        "completeMS" : 2211.020541843027,
+        "gpuMS" : 220.07616655901074,
+        "presentedMS" : 2231.706458609551,
+        "samples" : 17,
+        "submitMS" : 1987.8001250326633
+      },
+      {
+        "completeMS" : 2278.5057085566223,
+        "gpuMS" : 130.36891678348184,
+        "presentedMS" : 2301.708583254367,
+        "samples" : 18,
+        "submitMS" : 2147.7959165349603
+      },
+      {
+        "completeMS" : 2351.5102500095963,
+        "gpuMS" : 122.10325011983514,
+        "presentedMS" : 2371.710625011474,
+        "samples" : 19,
+        "submitMS" : 2227.805041708052
+      },
+      {
+        "completeMS" : 2403.518875129521,
+        "gpuMS" : 115.31337536871433,
+        "presentedMS" : 2431.712416931987,
+        "samples" : 20,
+        "submitMS" : 2287.8335835412145
+      },
+      {
+        "completeMS" : 2453.883250243962,
+        "gpuMS" : 85.33483324572444,
+        "presentedMS" : 2481.7138332873583,
+        "samples" : 21,
+        "submitMS" : 2367.015458177775
+      },
+      {
+        "completeMS" : 2542.398208286613,
+        "gpuMS" : 128.9008753374219,
+        "presentedMS" : 2561.716166790575,
+        "samples" : 22,
+        "submitMS" : 2413.151166867465
+      },
+      {
+        "completeMS" : 2595.6665836274624,
+        "gpuMS" : 121.55245849862695,
+        "presentedMS" : 2621.717916801572,
+        "samples" : 23,
+        "submitMS" : 2467.8500834852457
+      },
+      {
+        "completeMS" : 2678.823625203222,
+        "gpuMS" : 131.47899974137545,
+        "presentedMS" : 2701.7203331924975,
+        "samples" : 24,
+        "submitMS" : 2547.0556248910725
+      },
+      {
+        "completeMS" : 2764.5031665451825,
+        "gpuMS" : 154.34645814821124,
+        "presentedMS" : 2791.7229998856783,
+        "samples" : 25,
+        "submitMS" : 2607.821541838348
+      },
+      {
+        "completeMS" : 2803.497291635722,
+        "gpuMS" : 114.01004157960415,
+        "presentedMS" : 2831.7242083139718,
+        "samples" : 26,
+        "submitMS" : 2687.8047501668334
+      },
+      {
+        "completeMS" : 2843.8812918029726,
+        "gpuMS" : 69.43495804443955,
+        "presentedMS" : 2871.725416742265,
+        "samples" : 27,
+        "submitMS" : 2773.2124999165535
+      },
+      {
+        "completeMS" : 2915.5179169028997,
+        "gpuMS" : 101.87020851299167,
+        "presentedMS" : 2941.727416589856,
+        "samples" : 28,
+        "submitMS" : 2813.236083369702
+      },
+      {
+        "completeMS" : 2992.3894167877734,
+        "gpuMS" : 138.74024990946054,
+        "presentedMS" : 3011.729500256479,
+        "samples" : 29,
+        "submitMS" : 2853.2397500239313
+      },
+      {
+        "completeMS" : 3044.0876251086593,
+        "gpuMS" : 115.57387467473745,
+        "presentedMS" : 3071.7312917113304,
+        "samples" : 30,
+        "submitMS" : 2927.8244166634977
+      },
+      {
+        "completeMS" : 3118.6375417746603,
+        "gpuMS" : 110.90733343735337,
+        "presentedMS" : 3141.7334168218076,
+        "samples" : 31,
+        "submitMS" : 3007.15637486428
+      },
+      {
+        "completeMS" : 3193.6171669512987,
+        "gpuMS" : 136.1794164404273,
+        "presentedMS" : 3221.735749859363,
+        "samples" : 32,
+        "submitMS" : 3053.1350416131318
+      }
+    ],
+    "gpu" : "Apple M5 Max",
+    "height" : 755,
+    "integratedHeight" : 703,
+    "integratedWidth" : 1210,
+    "lighting" : "sun",
+    "mode" : "orbit-preview",
+    "operatingSystem" : "Version 27.0.1 (Build 26A434)",
+    "prepareMS" : 862.7658751793206,
+    "shot" : "iced",
+    "targetSamples" : 32,
+    "thermalEnd" : "nominal",
+    "thermalStart" : "nominal",
+    "triangles" : 222150,
+    "wallMS" : 3221.735749859363,
+    "width" : 1300
+  },
+  {
+    "frames" : [
+      {
+        "completeMS" : 1136.3445417955518,
+        "gpuMS" : 88.18350033834577,
+        "presentedMS" : 0,
+        "samples" : 1,
+        "submitMS" : 1044.6969587355852
+      },
+      {
+        "completeMS" : 1212.5916252844036,
+        "gpuMS" : 148.06749997660518,
+        "presentedMS" : 1238.4663335978985,
+        "samples" : 2,
+        "submitMS" : 1063.6874586343765
+      },
+      {
+        "completeMS" : 1338.3595836348832,
+        "gpuMS" : 193.4949168935418,
+        "presentedMS" : 1358.469916973263,
+        "samples" : 3,
+        "submitMS" : 1144.5519169792533
+      },
+      {
+        "completeMS" : 1423.8105835393071,
+        "gpuMS" : 196.8015837483108,
+        "presentedMS" : 1448.4725003130734,
+        "samples" : 4,
+        "submitMS" : 1224.5511668734252
+      },
+      {
+        "completeMS" : 1488.6846668086946,
+        "gpuMS" : 140.65224956721067,
+        "presentedMS" : 1508.4743336774409,
+        "samples" : 5,
+        "submitMS" : 1344.5606669411063
+      },
+      {
+        "completeMS" : 1592.3537919297814,
+        "gpuMS" : 161.63770854473114,
+        "presentedMS" : 1618.4775833971798,
+        "samples" : 6,
+        "submitMS" : 1430.0661669112742
+      },
+      {
+        "completeMS" : 1661.0737084411085,
+        "gpuMS" : 151.64687484502792,
+        "presentedMS" : 1678.4793753176928,
+        "samples" : 7,
+        "submitMS" : 1504.5641670003533
+      },
+      {
+        "completeMS" : 1740.1845417916775,
+        "gpuMS" : 130.1492084749043,
+        "presentedMS" : 1768.4820420108736,
+        "samples" : 8,
+        "submitMS" : 1604.5652916654944
+      },
+      {
+        "completeMS" : 1824.1889169439673,
+        "gpuMS" : 153.93495839089155,
+        "presentedMS" : 1848.4844584017992,
+        "samples" : 9,
+        "submitMS" : 1669.8831249959767
+      },
+      {
+        "completeMS" : 1897.3459168337286,
+        "gpuMS" : 145.1897919178009,
+        "presentedMS" : 1918.4865420684218,
+        "samples" : 10,
+        "submitMS" : 1749.8065000399947
+      },
+      {
+        "completeMS" : 1984.6004587598145,
+        "gpuMS" : 147.46779156848788,
+        "presentedMS" : 2008.4892087616026,
+        "samples" : 11,
+        "submitMS" : 1829.8610001802444
+      },
+      {
+        "completeMS" : 2050.411291886121,
+        "gpuMS" : 144.93508310988545,
+        "presentedMS" : 2078.4912086091936,
+        "samples" : 12,
+        "submitMS" : 1904.6173333190382
+      },
+      {
+        "completeMS" : 2140.4585419222713,
+        "gpuMS" : 136.17675006389618,
+        "presentedMS" : 2168.4938753023744,
+        "samples" : 13,
+        "submitMS" : 2003.8733333349228
+      },
+      {
+        "completeMS" : 2219.3322917446494,
+        "gpuMS" : 154.18854169547558,
+        "presentedMS" : 2238.496041856706,
+        "samples" : 14,
+        "submitMS" : 2064.600875135511
+      },
+      {
+        "completeMS" : 2286.240958608687,
+        "gpuMS" : 135.31854189932346,
+        "presentedMS" : 2308.498083613813,
+        "samples" : 15,
+        "submitMS" : 2149.9964585527778
+      },
+      {
+        "completeMS" : 2353.2176250591874,
+        "gpuMS" : 128.2680002041161,
+        "presentedMS" : 2378.5001253709197,
+        "samples" : 16,
+        "submitMS" : 2224.6058750897646
+      },
+      {
+        "completeMS" : 2417.235542088747,
+        "gpuMS" : 112.17283317819238,
+        "presentedMS" : 2438.5018753819168,
+        "samples" : 17,
+        "submitMS" : 2304.594375193119
+      },
+      {
+        "completeMS" : 2477.351958397776,
+        "gpuMS" : 112.38454142585397,
+        "presentedMS" : 2498.503750190139,
+        "samples" : 18,
+        "submitMS" : 2364.619500003755
+      },
+      {
+        "completeMS" : 2551.7447502352297,
+        "gpuMS" : 126.2584999203682,
+        "presentedMS" : 2578.5060836933553,
+        "samples" : 19,
+        "submitMS" : 2424.5792501606047
+      },
+      {
+        "completeMS" : 2605.180833488703,
+        "gpuMS" : 120.03487488254905,
+        "presentedMS" : 2628.507583402097,
+        "samples" : 20,
+        "submitMS" : 2484.638625290245
+      },
+      {
+        "completeMS" : 2680.245458614081,
+        "gpuMS" : 114.01862511411309,
+        "presentedMS" : 2708.510000258684,
+        "samples" : 21,
+        "submitMS" : 2564.6296669729054
+      },
+      {
+        "completeMS" : 2760.732833761722,
+        "gpuMS" : 133.5549997165799,
+        "presentedMS" : 2788.5123752057552,
+        "samples" : 22,
+        "submitMS" : 2624.5949170552194
+      },
+      {
+        "completeMS" : 2836.4064167253673,
+        "gpuMS" : 140.61724999919534,
+        "presentedMS" : 2858.514416962862,
+        "samples" : 23,
+        "submitMS" : 2689.8190835490823
+      },
+      {
+        "completeMS" : 2929.2005416937172,
+        "gpuMS" : 158.8785001076758,
+        "presentedMS" : 2948.5171250998974,
+        "samples" : 24,
+        "submitMS" : 2769.8981668800116
+      },
+      {
+        "completeMS" : 2987.038583494723,
+        "gpuMS" : 141.73937495797873,
+        "presentedMS" : 3008.5189170204103,
+        "samples" : 25,
+        "submitMS" : 2844.5960003882647
+      },
+      {
+        "completeMS" : 3055.951500311494,
+        "gpuMS" : 110.80475011840463,
+        "presentedMS" : 3078.520958311856,
+        "samples" : 26,
+        "submitMS" : 2944.6212919428945
+      },
+      {
+        "completeMS" : 3127.807917073369,
+        "gpuMS" : 121.41687516123056,
+        "presentedMS" : 3138.5227502323687,
+        "samples" : 27,
+        "submitMS" : 3003.735541831702
+      },
+      {
+        "completeMS" : 3197.852125391364,
+        "gpuMS" : 132.32708303257823,
+        "presentedMS" : 3218.52512517944,
+        "samples" : 28,
+        "submitMS" : 3064.7067087702453
+      },
+      {
+        "completeMS" : 3264.364750124514,
+        "gpuMS" : 119.23712491989136,
+        "presentedMS" : 3288.527208380401,
+        "samples" : 29,
+        "submitMS" : 3144.645666703582
+      },
+      {
+        "completeMS" : 3328.9322084747255,
+        "gpuMS" : 123.8049166277051,
+        "presentedMS" : 3348.529000300914,
+        "samples" : 30,
+        "submitMS" : 3204.6389169991016
+      },
+      {
+        "completeMS" : 3401.856125332415,
+        "gpuMS" : 131.66812481358647,
+        "presentedMS" : 3428.531375247985,
+        "samples" : 31,
+        "submitMS" : 3269.782999996096
+      },
+      {
+        "completeMS" : 3485.238041728735,
+        "gpuMS" : 137.2613748535514,
+        "presentedMS" : 3508.5337087512016,
+        "samples" : 32,
+        "submitMS" : 3344.62087508291
+      }
+    ],
+    "gpu" : "Apple M5 Max",
+    "height" : 755,
+    "integratedHeight" : 703,
+    "integratedWidth" : 1210,
+    "lighting" : "sun",
+    "mode" : "orbit-preview",
+    "operatingSystem" : "Version 27.0.1 (Build 26A434)",
+    "prepareMS" : 1018.4862921014428,
+    "shot" : "melt",
+    "targetSamples" : 32,
+    "thermalEnd" : "nominal",
+    "thermalStart" : "nominal",
+    "triangles" : 222150,
+    "wallMS" : 3508.5337087512016,
+    "width" : 1300
+  }
+]

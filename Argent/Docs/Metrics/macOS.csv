@@ -1,0 +1,12 @@
+shot,mode,triangles,display,integrated,target,submitted,displayed,prepared_ms,first_presented_ms,total_ms,presented_fps,median_interval_ms,p95_interval_ms,median_gpu_ms_after8,start,end
+desk,accumulation,501962,1300x755,1300x755,32,9,7,137.0,346.2,1716.2,4.38,175.01,390.01,343.45,nominal,nominal
+rangefinder,accumulation,386542,1300x755,1300x755,32,9,9,60.6,244.9,1574.9,6.01,170.01,200.01,305.66,nominal,nominal
+front,accumulation,386542,1300x755,1300x755,32,9,7,83.5,292.4,2252.5,3.06,335.01,520.02,422.51,nominal,nominal
+mechanism,accumulation,386542,1300x755,1300x755,32,9,8,78.2,201.6,1381.6,5.93,150.0,300.01,275.72,nominal,nominal
+porcelain,accumulation,512573,1300x755,1300x755,32,9,8,119.2,413.6,1693.7,5.47,180.01,200.01,302.94,nominal,nominal
+crema,accumulation,510925,1300x755,1300x755,32,9,8,84.0,207.1,1787.1,4.43,210.01,390.01,385.49,nominal,nominal
+morning,accumulation,925642,1300x755,1300x755,32,9,9,159.1,371.6,2711.6,3.42,255.01,650.02,499.08,nominal,nominal
+citrus,accumulation,937378,1300x755,1300x755,32,9,6,213.3,415.0,2445.1,2.46,290.01,750.02,473.41,nominal,nominal
+catalogue,accumulation,394104,1300x755,1300x755,32,9,9,70.7,229.7,1549.7,6.06,175.01,200.01,297.52,nominal,nominal
+bistro,accumulation,492924,1300x755,1300x755,32,9,6,94.9,259.7,2379.7,2.36,480.01,580.02,493.2,nominal,nominal
+night,accumulation,429761,1300x755,1300x755,32,9,8,83.8,405.4,2175.4,3.95,250.01,290.01,490.95,nominal,nominal

@@ -1,0 +1,7 @@
+shot,mode,triangles,display,integrated,target,submitted,displayed,prepared_ms,first_presented_ms,total_ms,presented_fps,median_interval_ms,p95_interval_ms,median_gpu_ms_after8,start,end
+prism,accumulation,9410,1300x755,1300x755,32,9,8,644.7,899.2,2289.2,5.04,200.01,210.01,375.45,nominal,nominal
+fluted,accumulation,288782,1300x755,1300x755,32,9,6,4327.6,5117.2,6677.3,3.21,290.01,470.01,487.26,nominal,nominal
+water,accumulation,451374,1300x755,1300x755,32,9,7,4640.5,5066.2,7636.3,2.33,365.01,780.02,707.35,nominal,nominal
+tea,accumulation,451374,1300x755,1300x755,32,9,6,4139.1,4608.7,7098.7,2.01,440.01,910.03,637.6,nominal,nominal
+iced,accumulation,688094,1300x755,1300x755,32,9,8,4807.4,5138.4,7428.5,3.06,330.01,370.01,612.8,nominal,nominal
+melt,accumulation,688094,1300x755,1300x755,32,9,8,4994.5,5668.4,9528.5,1.81,610.02,710.02,982.84,nominal,nominal

@@ -1,0 +1,7 @@
+model,subject,widthFraction,pairs,correct,medianLogitMargin
+clip,camera,1,16,16,4.968268096446991
+clip,coffee,1,16,16,4.453918755054474
+clip,camera,0.66,16,16,2.9483828246593475
+clip,coffee,0.66,16,16,3.253009468317032
+clip,camera,0.33,16,12,2.4457549452781677
+clip,coffee,0.33,16,16,1.9219255894422531

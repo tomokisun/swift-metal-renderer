@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="Views/Aperture.png">
+<title>Argent　光と質感の習作</title>
+<style>
+*{box-sizing:border-box}
+:root{--gold:#f0c17e;--dim:#aca9a3;--line:#333230;--ivory:#f4f1ea;background:#111211;color:var(--ivory);font:15px/1.65 system-ui,-apple-system,"Hiragino Sans",sans-serif}
+body{margin:0}main,header,footer{width:min(1500px,93%);margin:auto}
+header,.readout,.row,.tools,.actions,.brand{display:flex;align-items:center}
+header,.row,.readout{justify-content:space-between;gap:1rem}
+header{height:76px;border-bottom:1px solid var(--line)}
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.brand{font-weight:680;letter-spacing:4px;gap:10px;font-size:19px}
+.brand img{width:34px;border-radius:9px}
+nav,.actions,.tools{display:flex;gap:20px}nav a{font-size:.91rem;color:#cfcec8}a:hover,button:hover{color:var(--gold)}
+.readout{padding:20px 0 13px}
+.mono,.counter,.info,.metadata{font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.055em;font-variant-numeric:tabular-nums}
+.counter,.gold{color:var(--gold)}
+.dim,.metadata,.info{color:var(--dim)}
+h1,h2,p{margin:0}h1{font-size:21px;letter-spacing:.08em;font-weight:560}
+h2{font-size:24px;font-weight:520;letter-spacing:.1em;margin-bottom:12px}
+h3{font-size:17px;font-weight:510;margin:12px 0 2px}
+.switch{background:#212321;padding:4px;border-radius:11px;display:flex;gap:3px}
+.switch button{min-height:33px;padding:3px 14px;font-size:13px;border-radius:7px;color:#bbb}
+.switch [aria-pressed=true]{background:#41423f;color:var(--ivory)}
+.stage{position:relative;isolation:isolate;display:grid;place-items:center;overflow:hidden;background:#080908;border-radius:6px;height:clamp(340px,62svh,1000px)}
+#view{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+.stage button{position:absolute;top:calc(50% - 19px);background:#090909ad;width:42px;height:42px;display:grid;place-items:center;border-radius:50%;font-size:28px;line-height:1;border:1px solid #ffffff35;backdrop-filter:blur(9px)}
+#prev{left:14px}#next{right:14px}
+.caption{padding:15px 0 18px;flex-wrap:wrap}
+#details{color:#d2cec3;font:13px/1.7 ui-monospace,SFMono-Regular,monospace;font-variant-numeric:tabular-nums}
+.actions{gap:9px;flex-wrap:wrap}
+.download{font-size:13px;display:flex;align-items:center;gap:9px;padding:7px 13px;border:1px solid #494944;border-radius:7px}
+.download small{color:var(--dim);font-size:11px}
+.download:first-child{background:#25221e;border-color:#685640;color:#f2d6ad}
+#strip{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(112px,1fr);overflow-x:auto;gap:8px;scroll-snap-type:x proximity;padding:4px 3px 9px;scrollbar-width:thin}
+#strip button{color:var(--dim);scroll-snap-align:center;min-width:0;text-align:left;font-size:11px;white-space:normal;align-self:start;line-height:1.5;word-break:auto-phrase}
+#strip button img{display:block;object-fit:cover;border-radius:4px;border:1px solid transparent;width:100%;aspect-ratio:1.6;margin-bottom:5px;opacity:.65}
+#strip [aria-pressed=true] img,#strip button:hover img{opacity:1}
+#strip [aria-pressed=true] img{outline:2px solid var(--gold);outline-offset:1px}
+#strip [aria-pressed=true]{color:var(--gold)}
+.note{font-size:13px;color:var(--dim);max-width:76ch}
+.lower{padding-top:40px;margin:42px 0 48px;border-top:1px solid var(--line)}
+.movies{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+video{width:100%;aspect-ratio:16/9;background:black;border-radius:5px;display:block;object-fit:contain}
+.movie p{font-size:13px;color:var(--dim);margin:3px 0 14px}
+.movie .actions{gap:7px}
+.movie .download{font-size:12px}
+.measures{display:grid;grid-template-columns:1fr 1fr;column-gap:5vw;row-gap:28px;font-size:14px;color:#cecac3}
+.measures h3{color:var(--ivory)}.measures strong{font-weight:550;color:var(--gold)}
+footer{padding:22px 0 42px;border-top:1px solid var(--line);color:var(--dim)}
+.pair{display:grid;grid-template-columns:minmax(0,2.8fr) minmax(250px,1fr);gap:28px;align-items:start}
+#split{aspect-ratio:1.5;position:relative;overflow:hidden;isolation:isolate;border-radius:5px;background:#070807;--section:44%}
+#split img,#scrub{position:absolute;inset:0;width:100%;height:100%;display:block;margin:0;object-fit:contain}
+#split img{user-select:none;pointer-events:none}
+#split #leftSide{clip-path:inset(0 calc(100% - var(--section)) 0 0)}
+#split:after{content:"";position:absolute;left:var(--section);top:0;bottom:0;width:1px;background:#fef7e8dc;box-shadow:0 0 6px #000a;pointer-events:none}
+#scrub{opacity:0;cursor:ew-resize;z-index:2;touch-action:pan-y}
+#split:focus-within{outline:2px solid var(--gold);outline-offset:3px}
+.handle{position:absolute;top:50%;left:var(--section);transform:translate(-50%,-50%);background:#101110aa;line-height:1;border:1px solid #fffa;display:grid;place-items:center;border-radius:50%;width:35px;height:35px;font-size:16px;z-index:1}
+.flag{position:absolute;top:14px;left:14px;padding:5px 12px;background:#101110ae;border-radius:6px;font-size:13px;pointer-events:none}
+#rightName{left:auto;right:14px}
+#choices{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:14px}
+#choices button{border-radius:7px;background:#242522;color:#ccc9c3;min-height:43px;padding:7px 10px;font-size:13px}
+#choices [aria-pressed=true]{color:#f3d5a8;background:#392d20;outline:1px solid #87613b}
+#how{margin:0 0 20px}
+#plateLinks h3,#closeLinks h3{font-size:14px;font-weight:550}
+#plateLinks .download,#closeLinks .download{padding:6px 10px;font-size:12px}
+#closeUp{margin-top:28px;display:grid;grid-template-columns:minmax(0,1fr) 2fr;gap:24px;align-items:center}
+#closeUp img{width:100%;display:block;border-radius:5px}
+#examples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0 22px}
+#examples img{width:100%;max-width:512px;display:block;background:black;border-radius:4px}
+#examples a{font-size:13px}#examples small{display:block;color:var(--dim);font-size:12px}
+#packages{margin-top:24px}
+@media(max-width:1050px){.pair{grid-template-columns:1fr;gap:18px}#choices{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #plateLinks{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
+ #closeUp{grid-template-columns:1fr 1.25fr;gap:16px}}
+[hidden]{display:none!important}
+@media(max-width:850px){
+ .movies,.measures{grid-template-columns:1fr}
+ header{height:64px}
+ .stage{height:clamp(230px,56vw,630px)}
+ .stage.portrait{height:62svh}
+ .stage button{width:35px;height:35px;font-size:23px}
+ #prev{left:6px}#next{right:6px}
+ .brand{font-size:15px;letter-spacing:3px}
+ .tools{gap:10px}.info{display:none}
+ nav{gap:12px;font-size:13px}
+ #strip{grid-auto-columns:128px}
+ #strip button{font-size:12px}
+ .readout{padding:14px 0;gap:6px}
+ .switch button{padding:2px 9px;font-size:12px}
+ .caption{gap:9px;padding:10px 0}
+ h1{font-size:18px}
+ #details{font-size:12px}
+ .lower{padding-top:28px;margin:32px 0}
+}
+@media(max-width:500px) {
+ header .brand img{width:27px}nav a{font-size:12px}.counter{font-size:10px}
+ .readout .counter{display:none}h1{font-size:16px;max-width:50vw}
+ .switch button{padding:2px 7px}
+ .flag{inset:6px auto auto 6px;font-size:11px;padding:4px 7px}#rightName{right:6px}
+ .handle{width:28px;height:28px;font-size:13px}
+ #choices{grid-template-columns:1fr 1fr}
+ #examples{gap:7px}#examples small{font-size:10px}#examples a{font-size:12px}
+ #closeUp{grid-template-columns:1fr;gap:10px}#plateLinks .download{width:100%;justify-content:space-between}
+ #plateLinks{gap:7px}
+ .actions .download{padding:7px 9px;font-size:12px}
+}
+</style>
+</head>
+<body>
+<header>
+<a href="#stills" class="brand"><img alt="" src="Views/Aperture.png">ARGENT</a>
+<nav><a href="#stills">写真</a><a id="navMovie" href="#movies" hidden>映像</a><a id="navLight" href="#light" hidden>光学</a><a id="navMeasurement" href="#about">検証</a></nav>
+</header>
+<main>
+<section id="stills" aria-label="静止画">
+<div class="readout">
+<div class="tools"><span class="counter" id="position"></span><h1 id="title" aria-live="polite">光と質感の習作</h1></div>
+<div class="switch" aria-label="描画機器" id="devices"><button id="mac" aria-pressed="true">Mac</button><button id="ios" aria-pressed="false">iPhone 15 Pro</button></div>
+</div>
+<div class="stage" id="stage">
+<img id="view" alt="">
+<button id="prev" aria-label="前の構図">‹</button>
+<button id="next" aria-label="次の構図">›</button>
+</div>
+<div class="row caption">
+<div><div id="details"></div><div class="metadata" id="metadata"></div></div>
+<div class="actions" id="downloads"></div>
+</div>
+<div id="strip" aria-label="構図を選ぶ"></div>
+<p class="note" id="guide">左右キーでも切り替えられます。Mac のプレビューは縮小表示です。原寸の PNG と、現像前の線形 RGB を保存した OpenEXR を個別に開けます。</p>
+</section>
+<section class="lower" id="movies">
+<h2>映像</h2>
+<div class="movies" id="players"></div>
+</section>
+<section class="lower" id="light" hidden>
+<h2>光の通り道</h2>
+<div class="pair" id="comparisons">
+<div id="split">
+<img id="rightSide" alt=""><img id="leftSide" alt="">
+<div class="handle" aria-hidden="true">↔</div>
+<div class="flag" id="leftName"></div><div class="flag" id="rightName"></div>
+<input type="range" id="scrub" value="44" min="0" max="100" step="1" aria-label="比較の境界を左右に移動">
+</div>
+<div>
+<div id="choices" aria-label="比較する条件"></div>
+<p class="note" id="how" aria-live="polite"></p>
+<p class="note">中央の線をドラッグして見比べられます。どちらもSwiftで同じ構図を組み、Mac の GPU で光線を追いました。</p>
+<div id="plateLinks"></div>
+</div></div>
+<div id="closeUp" hidden><a id="closeFull" target="_blank" rel="noopener"><img id="closeImage" alt="氷と気泡のCG"></a><div>
+<h3>氷の中の気泡</h3>
+<p class="note">氷の上面、紅茶に沈んだ側面、小さな気泡。面の両側にある物質の屈折率を指定し、同じ氷を6枚構成の接写レンズで上から観察しました。</p>
+<div id="closeLinks"></div></div>
+</div>
+</section>
+<section class="lower" id="box" hidden>
+<h2>実験用の箱と比較</h2>
+<p class="note">コーネル大学の実験装置を公開寸法から組み、400〜700 nm の76波長で描画しました。下の画像はすべて CG です。大学の CCD 実写7枚は、描画後の測定だけに使いました。</p>
+<div id="examples"></div>
+<p class="note">数値はフィルター別の相対誤差の範囲です。白い壁の一部で露出を揃え、光源と外周を除いて、誤差の二乗和の平方根を実写側の二乗和の平方根で割りました。小さいほど明るさの分布が近い結果です。形状の位置ずれも含みます。</p>
+<div id="measureLinks" class="actions" style="margin-top:14px"></div>
+</section>
+<section class="lower" id="about">
+<h2>撮影と検証</h2>
+<div class="measures">
+<div><h3>すべての被写体を Swift で造形</h3>
+形状・材質・光源をコードで生成し、Metal で光線を追跡しました。写真や既製のテクスチャを描画には使っていません。撮影側には薄レンズのほか、球面からなる6枚・8枚のレンズを選べます。</div>
+<div id="deviceNote"><h3>iPhone 15 Pro の実機出力</h3>
+表示の切り替えで、同じ題材を iPhone が縦向きに描いた画像も確認できます。撮影位置とレンズ設定は端末用の初期値です。光学実験の「実機 PNG」からも確認できます。プリズムとグラスの縦構図は実測後に撮影角度を調整しました。実機 PNG には測定当時の画像を収めています。移動中は内部解像度を 291 × 445 に下げ、静止後は 896 × 1371 の全画素で新たに積算します。</div>
+<div><h3>各画像の数値</h3>
+Mac の spp は1画素の平均サンプル予算です。適応配分では予備露光を含みます。<span id="deviceStats">iPhone の fps はカメラ移動中の実表示、秒数は静止画の準備開始から96サンプルまでの時間です。</span></div>
+<div><h3>実写との比較</h3>
+別途用意したカメラとコーヒーの実写32枚を、同じ種類のCGと比較しました。CLIP と SigLIP はともに <strong>32組すべて</strong>で実写の方を高く評価し、撮影レンズを変えても判定は変わりませんでした。雨の窓の別試験では、29組中 CLIP は26組、SigLIP は27組で実写を選びました。いずれも人の識別率を示す値ではありません。</div>
+</div>
+<div class="actions" id="packages"></div>
+<p class="note" id="captureNote" hidden>開発にはSwiftソース一式、作例の再現には撮影時のソースが使えます。</p>
+<p class="note" id="localNote" hidden>Mac アプリは Apple Silicon、macOS 27 向けのローカル署名版です。Apple の公証は受けていません。</p>
+</section>
+</main>
+<footer class="mono">ARGENT　 /　SWIFT + METAL　 /　APPLE SILICON</footer>
+<script id="data" type="application/json">/*ARGENT_DATA*/</script>
+<script>
+"use strict";
+const model=JSON.parse(document.getElementById("data").textContent);
+const $=id=>document.getElementById(id);
+let selected=0,ios=false;
+const deviceSet=model.stills.every(s=>s.ios);
+$("devices").hidden=$("deviceNote").hidden=$("deviceStats").hidden=!deviceSet;
+function download(href,label,bytes){
+ const link=document.createElement("a"),size=document.createElement("small");
+ link.href=href;
+ link.className="download";
+ link.target="_blank";
+ link.rel="noopener";
+ link.append(document.createTextNode(label));
+ size.textContent=bytes;
+ link.append(size);
+ return link;
+}
+function originals(s,plate=false){
+ const top=(plate?"Light/":"Gallery/")+s.id;
+ const links=model.compact
+    ? [download("Views/"+(plate?"Glass-"+s.id:s.id+"-screen")+".jpg","表示用 JPEG",s.screen)]
+    : [download(top+".png","原寸 PNG",s.png),download(top+".exr","OpenEXR",s.exr)];
+ if(plate&&s.ios) links.push(download("iPhone/"+s.subject+".png","実機 PNG",s.ios));
+ return links;
+}
+if(model.compact)$("guide").textContent="左右キーでも切り替えられます。閲覧版は Mac の画像を横幅1920画素、映像を1080pで収録しています。撮影条件は原寸データの値です。";
+function display(index){
+ const list=model.stills;
+ selected=(index+list.length)%list.length;
+ const s=list[selected];
+ $("title").textContent=s.title;
+ $("position").textContent=String(selected+1).padStart(2,"0")+" / "+String(list.length).padStart(2,"0");
+ $("view").src=ios?"iPhone/"+s.subject+".png":"Views/"+s.id+"-screen.jpg";
+ $("view").alt=s.title+"のCG";
+ $("stage").classList.toggle("portrait",ios);
+ $("ios").setAttribute("aria-pressed",String(ios));
+ $("mac").setAttribute("aria-pressed",String(!ios));
+ $("details").textContent=ios?"896 × 1371   ·   96 spp":s.w+" × "+s.h+"   ·   "+s.focal+" mm   ·   F"+s.stop+"   ·   "+s.focus+" mm に合焦";
+ $("metadata").textContent=ios?"移動 "+s.fps+" fps   /   静止 "+s.seconds+" 秒":(s.objective==="standard"?"6枚レンズ":"薄レンズ")+"   /   "+(s.process==="film"?"フィルム":"ベイヤー")+"   /   "+s.budget.toLocaleString()+" spp"+(s.pilot?"（予備 "+s.pilot+"）":"");
+ const links=ios?[download("iPhone/"+s.subject+".png","実機 PNG",s.ios)]:originals(s);
+ $("downloads").replaceChildren(...links);
+ [...$("strip").children].forEach((b,i)=>b.setAttribute("aria-pressed",String(i===selected)));
+ const b=$("strip").children[selected];
+ if(b.offsetLeft<$("strip").scrollLeft||b.offsetLeft+b.offsetWidth>$("strip").scrollLeft+$("strip").clientWidth)
+    $("strip").scrollLeft=b.offsetLeft-($("strip").clientWidth-b.offsetWidth)/2;
+}
+model.stills.forEach((s,i)=>{
+ const b=document.createElement("button");
+ const img=document.createElement("img");
+ img.src="Views/"+s.id+"-thumb.jpg";
+ img.alt="";
+ b.append(img,document.createTextNode(s.title));
+ b.onclick=()=>display(i);
+ $("strip").append(b);
+});
+$("prev").onclick=()=>display(selected-1);
+$("next").onclick=()=>display(selected+1);
+$("mac").onclick=()=>{ios=false;display(selected)};
+$("ios").onclick=()=>{if(deviceSet){ios=true;display(selected)}};
+document.addEventListener("keydown",e=>{
+ if(e.altKey||e.metaKey||e.ctrlKey||["VIDEO","INPUT"].includes(e.target.tagName)||$("stage").getBoundingClientRect().bottom<0)return;
+ if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();display(selected+(e.key==="ArrowLeft"?-1:1));}
+});
+display(0);
+$("movies").hidden=$("navMovie").hidden=model.movies.length===0;
+model.movies.forEach(m=>{
+ const d=document.createElement("article"),v=document.createElement("video");
+ d.className="movie";
+ v.controls=true;v.playsInline=true;v.preload="none";v.poster=m.poster;
+ v.src=(m.files.find(f=>f.file.endsWith("-1080p.mp4"))||m.files.find(f=>f.file.endsWith(".mp4"))||m.files[0]).file;
+ v.onplay=()=>document.querySelectorAll("video").forEach(other=>{if(other!==v)other.pause()});
+ const name=document.createElement("h3"),text=document.createElement("p"),actions=document.createElement("div");
+ name.textContent=m.title;
+ text.textContent=(model.compact?"1080p":"4K")+"   /   24 fps   /   "+(m.count/24)+" 秒   /   音声なし　"+m.blurb;
+ actions.className="actions";
+ m.files.forEach(f=>actions.append(download(f.file,f.label,f.size)));
+ d.append(v,name,text,actions);$("players").append(d);
+});
+const variants=[
+ ["白色光と分光","Neutral","Prism","白い光を遮光板の細い隙間に通しました。左はプリズムの屈折率を一定にし、右は波長による変化を計算しています。"],
+ ["窓と雨粒","DryWindow","RainWindow","夜の通りを同じカメラで撮影しました。左は乾いたガラス、右は外側に水滴が付いたガラスです。1滴ごとに街の光が屈折します。"],
+ ["空と水","Empty","Water","同じグラスに水を入れると、ガラスの内側に接する物質が変わり、木目に集まる光の形が変わります。"],
+ ["水と紅茶","Water","Tea","光源、液面、気泡とカメラを固定し、液体の吸収だけを変えました。グラスの先に届く光にも色がつきます。"],
+ ["氷なし・氷あり","Tea","Iced","氷の密度を液体の91.7%と仮定し、沈む深さを求めました。右は同じ液面になるように紅茶を減らしています。"]
+].filter(([,a,b])=>model.lights[a]&&model.lights[b]);
+const melt=model.lights.Melt;
+$("light").hidden=$("navLight").hidden=!variants.length&&!melt;
+$("comparisons").hidden=!variants.length;
+function updateSlider(){
+ const pct=$("scrub").value;
+ $("split").style.setProperty("--section",pct+"%");
+ $("scrub").setAttribute("aria-valuetext","左の画像 "+pct+"%");
+}
+$("scrub").oninput=updateSlider;
+function showPair(i){
+ const [,a,b,words]=variants[i];
+ $("how").textContent=words;
+ $("plateLinks").replaceChildren();
+ for(const [side,name] of [["left",a],["right",b]]){
+  const photo=model.lights[name],img=$(side+"Side");
+  img.src="Views/Glass-"+photo.id+".jpg";
+  img.alt=photo.title+"のCG";
+  $(side+"Name").textContent=photo.title;
+  const block=document.createElement("div"),label=document.createElement("h3"),links=document.createElement("div");
+  label.textContent=photo.title;links.className="actions";
+  links.append(...originals(photo,true));block.append(label,links);$("plateLinks").append(block);
+ }
+ [...$("choices").children].forEach((b,k)=>b.setAttribute("aria-pressed",String(k===i)));
+ $("scrub").value=44;
+ updateSlider();
+}
+variants.forEach(([name],i)=>{
+ const b=document.createElement("button");b.textContent=name;b.onclick=()=>showPair(i);
+ $("choices").append(b);
+});
+if(variants.length)showPair(0);
+if(melt){
+ $("closeUp").hidden=false;
+ $("closeImage").src="Views/Glass-Melt.jpg";
+ $("closeFull").href=model.compact?"Views/Glass-Melt.jpg":"Light/Melt.png";
+ $("closeLinks").className="actions";$("closeLinks").style.marginTop="14px";
+ $("closeLinks").append(...originals(melt,true));
+}
+if(model.bench.length){
+ $("box").hidden=false;
+ $("navMeasurement").href="#box";
+ model.bench.forEach(s=>{
+  const a=document.createElement("a"),img=document.createElement("img"),error=document.createElement("small");
+  a.href=img.src="Bench/"+s.id+".png";img.alt=s.title+"のCG";a.target="_blank";a.rel="noopener";
+  error.textContent="相対誤差 "+s.l2;
+  a.append(img,document.createTextNode(s.title),error);$("examples").append(a);
+ });
+ $("measureLinks").append(download("Bench/CCD.csv","7条件の集計","CSV"),download("Bench/Regions.csv","15領域の比較","CSV"));
+}
+model.packages.forEach(item=>$("packages").append(download(item.file,item.label,item.size)));
+$("captureNote").hidden=!model.packages.some(x=>x.file.endsWith("Captures.zip"));
+$("localNote").hidden=!model.packages.some(x=>x.file.endsWith("macOS.zip"));
+</script>
+</body>
+</html>

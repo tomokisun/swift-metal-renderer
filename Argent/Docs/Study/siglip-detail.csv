@@ -1,0 +1,7 @@
+model,subject,widthFraction,pairs,correct,medianLogitMargin
+siglip,camera,1,16,16,6.6880428194999695
+siglip,coffee,1,16,16,5.518176954239607
+siglip,camera,0.66,16,16,6.039396360516548
+siglip,coffee,0.66,16,16,5.41573640704155
+siglip,camera,0.33,16,16,3.5274887084960938
+siglip,coffee,0.33,16,14,3.2319261729717255

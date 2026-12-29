@@ -1,0 +1,2 @@
+shot,mode,triangles,display,integrated,target,submitted,displayed,prepared_ms,first_presented_ms,total_ms,presented_fps,median_interval_ms,p95_interval_ms,median_gpu_ms_after8,start,end
+desk,orbit-native,263896,896x1371,896x1371,96,96,95,101.1,229.5,9256.4,10.41,95.85,100.02,180.52,nominal,nominal

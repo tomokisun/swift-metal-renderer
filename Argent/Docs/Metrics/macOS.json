@@ -1,0 +1,908 @@
+[
+  {
+    "frames" : [
+      {
+        "completeMS" : 255.1884581334889,
+        "gpuMS" : 65.68949995562434,
+        "presentedMS" : 0,
+        "samples" : 2,
+        "submitMS" : 163.3607498370111
+      },
+      {
+        "completeMS" : 324.8172914609313,
+        "gpuMS" : 128.20129143074155,
+        "presentedMS" : 346.2053332477808,
+        "samples" : 4,
+        "submitMS" : 183.5584999062121
+      },
+      {
+        "completeMS" : 438.77945793792605,
+        "gpuMS" : 175.15779146924615,
+        "presentedMS" : 466.2088747136295,
+        "samples" : 8,
+        "submitMS" : 262.91691651567817
+      },
+      {
+        "completeMS" : 594.5981666445732,
+        "gpuMS" : 249.98012511059642,
+        "presentedMS" : 616.2132914178073,
+        "samples" : 12,
+        "submitMS" : 342.3308748751879
+      },
+      {
+        "completeMS" : 791.7854995466769,
+        "gpuMS" : 343.4475418180227,
+        "presentedMS" : 816.2192082963884,
+        "samples" : 16,
+        "submitMS" : 447.79324997216463
+      },
+      {
+        "completeMS" : 952.2575414739549,
+        "gpuMS" : 349.4621249847114,
+        "presentedMS" : 966.2237078882754,
+        "samples" : 20,
+        "submitMS" : 602.3141662590206
+      },
+      {
+        "completeMS" : 1159.8795829340816,
+        "gpuMS" : 357.52924997359514,
+        "presentedMS" : 0,
+        "samples" : 24,
+        "submitMS" : 801.872874610126
+      },
+      {
+        "completeMS" : 1332.5221249833703,
+        "gpuMS" : 366.08274979516864,
+        "presentedMS" : 1356.235207989812,
+        "samples" : 28,
+        "submitMS" : 962.3314165510237
+      },
+      {
+        "completeMS" : 1590.432749595493,
+        "gpuMS" : 426.82425025850534,
+        "presentationRetries" : 1,
+        "presentedMS" : 1716.2457914091647,
+        "samples" : 32,
+        "submitMS" : 1162.982082925737
+      }
+    ],
+    "gpu" : "Apple M5 Max",
+    "height" : 755,
+    "integratedHeight" : 755,
+    "integratedWidth" : 1300,
+    "lighting" : "window",
+    "mode" : "accumulation",
+    "operatingSystem" : "Version 27.0.1 (Build 26A434)",
+    "prepareMS" : 137.01845798641443,
+    "shot" : "desk",
+    "targetSamples" : 32,
+    "thermalEnd" : "nominal",
+    "thermalStart" : "nominal",
+    "triangles" : 501962,
+    "wallMS" : 1716.2457914091647,
+    "width" : 1300
+  },
+  {
+    "frames" : [
+      {
+        "completeMS" : 217.10679167881608,
+        "gpuMS" : 133.6739999242127,
+        "presentedMS" : 244.88170817494392,
+        "samples" : 2,
+        "submitMS" : 81.08091680333018
+      },
+      {
+        "completeMS" : 338.00687501206994,
+        "gpuMS" : 236.59883346408606,
+        "presentedMS" : 364.88529155030847,
+        "samples" : 4,
+        "submitMS" : 100.98175005987287
+      },
+      {
+        "completeMS" : 508.1039583310485,
+        "gpuMS" : 276.7503750510514,
+        "presentedMS" : 534.8902917467058,
+        "samples" : 8,
+        "submitMS" : 226.16762481629848
+      },
+      {
+        "completeMS" : 651.2761665508151,
+        "gpuMS" : 302.87958355620503,
+        "presentedMS" : 674.8944167047739,
+        "samples" : 12,
+        "submitMS" : 346.30791656672955
+      },
+      {
+        "completeMS" : 834.4934997148812,
+        "gpuMS" : 313.1377915851772,
+        "presentedMS" : 854.8997915349901,
+        "samples" : 16,
+        "submitMS" : 521.0194997489452
+      },
+      {
+        "completeMS" : 1019.6401248686016,
+        "gpuMS" : 356.5167081542313,
+        "presentedMS" : 1044.9053747579455,
+        "samples" : 20,
+        "submitMS" : 660.99804174155
+      },
+      {
+        "completeMS" : 1223.016666714102,
+        "gpuMS" : 381.28387462347746,
+        "presentedMS" : 1244.9112497270107,
+        "samples" : 24,
+        "submitMS" : 841.0116666927934
+      },
+      {
+        "completeMS" : 1384.6868332475424,
+        "gpuMS" : 358.1290002912283,
+        "presentedMS" : 1404.9160000868142,
+        "samples" : 28,
+        "submitMS" : 1026.0375416837633
+      },
+      {
+        "completeMS" : 1547.0425416715443,
+        "gpuMS" : 305.6582915596664,
+        "presentedMS" : 1574.921041727066,
+        "samples" : 32,
+        "submitMS" : 1241.0055832006037
+      }
+    ],
+    "gpu" : "Apple M5 Max",
+    "height" : 755,
+    "integratedHeight" : 755,
+    "integratedWidth" : 1300,
+    "lighting" : "window",
+    "mode" : "accumulation",
+    "operatingSystem" : "Version 27.0.1 (Build 26A434)",
+    "prepareMS" : 60.594458132982254,
+    "shot" : "rangefinder",
+    "targetSamples" : 32,
+    "thermalEnd" : "nominal",
+    "thermalStart" : "nominal",
+    "triangles" : 386542,
+    "wallMS" : 1574.921041727066,
+    "width" : 1300
+  },
+  {
+    "frames" : [
+      {
+        "completeMS" : 265.47141652554274,
+        "gpuMS" : 154.81825033202767,
+        "presentedMS" : 292.44629153981805,
+        "samples" : 2,
+        "submitMS" : 108.28345827758312
+      },
+      {
+        "completeMS" : 397.94133324176073,
+        "gpuMS" : 267.8840416483581,
+        "presentedMS" : 422.4501666612923,
+        "samples" : 4,
+        "submitMS" : 128.541249781847
+      },
+      {
+        "completeMS" : 608.0960417166352,
+        "gpuMS" : 333.64333352074027,
+        "presentedMS" : 0,
+        "samples" : 8,
+        "submitMS" : 273.93566677346826
+      },
+      {
+        "completeMS" : 829.6729582361877,
+        "gpuMS" : 411.66200023144484,
+        "presentedMS" : 852.4629580788314,
+        "samples" : 12,
+        "submitMS" : 407.7761247754097
+      },
+      {
+        "completeMS" : 1037.2610832564533,
+        "gpuMS" : 422.5147501565516,
+        "presentedMS" : 1062.4691667035222,
+        "samples" : 16,
+        "submitMS" : 610.1639582775533
+      },
+      {
+        "completeMS" : 1316.8289582245052,
+        "gpuMS" : 467.8428750485182,
+        "presentedMS" : 1342.4775414168835,
+        "samples" : 20,
+        "submitMS" : 848.5911251045763
+      },
+      {
+        "completeMS" : 1567.7338750101626,
+        "gpuMS" : 518.8581249676645,
+        "presentedMS" : 0,
+        "samples" : 24,
+        "submitMS" : 1048.4663331881166
+      },
+      {
+        "completeMS" : 1840.094041544944,
+        "gpuMS" : 505.42999990284443,
+        "presentedMS" : 1862.493083346635,
+        "samples" : 28,
+        "submitMS" : 1328.6108332686126
+      },
+      {
+        "completeMS" : 2152.1002501249313,
+        "gpuMS" : 580.5583749897778,
+        "presentationRetries" : 1,
+        "presentedMS" : 2252.5046663358808,
+        "samples" : 32,
+        "submitMS" : 1570.2852914109826
+      }
+    ],
+    "gpu" : "Apple M5 Max",
+    "height" : 755,
+    "integratedHeight" : 755,
+    "integratedWidth" : 1300,
+    "lighting" : "studio",
+    "mode" : "accumulation",
+    "operatingSystem" : "Version 27.0.1 (Build 26A434)",
+    "prepareMS" : 83.47979141399264,
+    "shot" : "front",
+    "targetSamples" : 32,
+    "thermalEnd" : "nominal",
+    "thermalStart" : "nominal",
+    "triangles" : 386542,
+    "wallMS" : 2252.5046663358808,
+    "width" : 1300
+  },
+  {
+    "frames" : [
+      {
+        "completeMS" : 183.29175002872944,
+        "gpuMS" : 81.56229136511683,
+        "presentedMS" : 201.60295814275742,
+        "samples" : 2,
+        "submitMS" : 96.94120846688747
+      },
+      {
+        "completeMS" : 254.49795834720135,
+        "gpuMS" : 136.2846251577139,
+        "presentedMS" : 271.60504180938005,
+        "samples" : 4,
+        "submitMS" : 117.73216677829623
+      },
+      {
+        "completeMS" : 401.02112479507923,
+        "gpuMS" : 202.53579132258892,
+        "presentedMS" : 411.6091667674482,
+        "samples" : 8,
+        "submitMS" : 197.72258307784796
+      },
+      {
+        "completeMS" : 521.791166625917,
+        "gpuMS" : 258.01912508904934,
+        "presentedMS" : 0,
+        "samples" : 12,
+        "submitMS" : 262.5377499498427
+      },
+      {
+        "completeMS" : 693.8795833848417,
+        "gpuMS" : 275.71537531912327,
+        "presentedMS" : 711.618083063513,
+        "samples" : 16,
+        "submitMS" : 417.72533347830176
+      },
+      {
+        "completeMS" : 841.7764166370034,
+        "gpuMS" : 302.15212469920516,
+        "presentedMS" : 861.6225416772068,
+        "samples" : 20,
+        "submitMS" : 536.8363750167191
+      },
+      {
+        "completeMS" : 1019.4877083413303,
+        "gpuMS" : 320.75812527909875,
+        "presentedMS" : 1041.6278750635684,
+        "samples" : 24,
+        "submitMS" : 697.7657084353268
+      },
+      {
+        "completeMS" : 1205.0098334439099,
+        "gpuMS" : 343.22050027549267,
+        "presentedMS" : 1231.6334582865238,
+        "samples" : 28,
+        "submitMS" : 857.749916613102
+      },
+      {
+        "completeMS" : 1359.6953749656677,
+        "gpuMS" : 321.42125023528934,
+        "presentedMS" : 1381.6379164345562,
+        "samples" : 32,
+        "submitMS" : 1037.743499968201
+      }
+    ],
+    "gpu" : "Apple M5 Max",
+    "height" : 755,
+    "integratedHeight" : 755,
+    "integratedWidth" : 1300,
+    "lighting" : "cool",
+    "mode" : "accumulation",
+    "operatingSystem" : "Version 27.0.1 (Build 26A434)",
+    "prepareMS" : 78.20366648957133,
+    "shot" : "mechanism",
+    "targetSamples" : 32,
+    "thermalEnd" : "nominal",
+    "thermalStart" : "nominal",
+    "triangles" : 386542,
+    "wallMS" : 1381.6379164345562,
+    "width" : 1300
+  },
+  {
+    "frames" : [
+      {
+        "completeMS" : 246.06620846316218,
+        "gpuMS" : 103.35149988532066,
+        "presentedMS" : 0,
+        "samples" : 2,
+        "submitMS" : 138.72712524607778
+      },
+      {
+        "completeMS" : 392.94833363965154,
+        "gpuMS" : 232.59187489748,
+        "presentedMS" : 413.6211252771318,
+        "samples" : 4,
+        "submitMS" : 159.769625402987
+      },
+      {
+        "completeMS" : 569.0169166773558,
+        "gpuMS" : 283.4892915561795,
+        "presentedMS" : 593.6264586634934,
+        "samples" : 8,
+        "submitMS" : 285.0558334030211
+      },
+      {
+        "completeMS" : 763.8253336772323,
+        "gpuMS" : 353.67845837026834,
+        "presentedMS" : 793.6323750764132,
+        "samples" : 12,
+        "submitMS" : 409.78929167613387
+      },
+      {
+        "completeMS" : 974.7979999519885,
+        "gpuMS" : 395.070374943316,
+        "presentedMS" : 993.6383333988488,
+        "samples" : 16,
+        "submitMS" : 575.0516667030752
+      },
+      {
+        "completeMS" : 1174.9265417456627,
+        "gpuMS" : 392.14812498539686,
+        "presentedMS" : 1193.6442502774298,
+        "samples" : 20,
+        "submitMS" : 769.7717919945717
+      },
+      {
+        "completeMS" : 1352.7940418571234,
+        "gpuMS" : 354.0690001100302,
+        "presentedMS" : 1363.6492500081658,
+        "samples" : 24,
+        "submitMS" : 989.7175836376846
+      },
+      {
+        "completeMS" : 1494.7671666741371,
+        "gpuMS" : 302.9377502389252,
+        "presentedMS" : 1513.6537086218596,
+        "samples" : 28,
+        "submitMS" : 1189.565958455205
+      },
+      {
+        "completeMS" : 1665.7281666994095,
+        "gpuMS" : 295.56649969890714,
+        "presentedMS" : 1693.6590000987053,
+        "samples" : 32,
+        "submitMS" : 1369.748083408922
+      }
+    ],
+    "gpu" : "Apple M5 Max",
+    "height" : 755,
+    "integratedHeight" : 755,
+    "integratedWidth" : 1300,
+    "lighting" : "warm",
+    "mode" : "accumulation",
+    "operatingSystem" : "Version 27.0.1 (Build 26A434)",
+    "prepareMS" : 119.16833370923996,
+    "shot" : "porcelain",
+    "targetSamples" : 32,
+    "thermalEnd" : "nominal",
+    "thermalStart" : "nominal",
+    "triangles" : 512573,
+    "wallMS" : 1693.6590000987053,
+    "width" : 1300
+  },
+  {
+    "frames" : [
+      {
+        "completeMS" : 185.67945854738355,
+        "gpuMS" : 67.54299998283386,
+        "presentedMS" : 207.0782920345664,
+        "samples" : 2,
+        "submitMS" : 103.27366692945361
+      },
+      {
+        "completeMS" : 313.34812520071864,
+        "gpuMS" : 189.65712515637279,
+        "presentedMS" : 337.0821252465248,
+        "samples" : 4,
+        "submitMS" : 123.18562529981136
+      },
+      {
+        "completeMS" : 522.4829586222768,
+        "gpuMS" : 318.98445822298527,
+        "presentedMS" : 0,
+        "samples" : 8,
+        "submitMS" : 203.16045871004462
+      },
+      {
+        "completeMS" : 707.672500051558,
+        "gpuMS" : 383.04562494158745,
+        "presentedMS" : 727.0936253480613,
+        "samples" : 12,
+        "submitMS" : 323.1962500140071
+      },
+      {
+        "completeMS" : 911.5605419501662,
+        "gpuMS" : 385.4910833761096,
+        "presentedMS" : 937.0998754166067,
+        "samples" : 16,
+        "submitMS" : 524.9872501008213
+      },
+      {
+        "completeMS" : 1126.4498750679195,
+        "gpuMS" : 402.4883331730962,
+        "presentedMS" : 1147.1060835756361,
+        "samples" : 20,
+        "submitMS" : 723.3334169723094
+      },
+      {
+        "completeMS" : 1325.2694583497941,
+        "gpuMS" : 401.73487504944205,
+        "presentedMS" : 1347.1120418980718,
+        "samples" : 24,
+        "submitMS" : 923.2017085887492
+      },
+      {
+        "completeMS" : 1538.7254171073437,
+        "gpuMS" : 392.5644583068788,
+        "presentedMS" : 1567.1185837127268,
+        "samples" : 28,
+        "submitMS" : 1143.2478334754705
+      },
+      {
+        "completeMS" : 1763.28937523067,
+        "gpuMS" : 418.93474990502,
+        "presentedMS" : 1787.1251250617206,
+        "samples" : 32,
+        "submitMS" : 1342.4805416725576
+      }
+    ],
+    "gpu" : "Apple M5 Max",
+    "height" : 755,
+    "integratedHeight" : 755,
+    "integratedWidth" : 1300,
+    "lighting" : "window",
+    "mode" : "accumulation",
+    "operatingSystem" : "Version 27.0.1 (Build 26A434)",
+    "prepareMS" : 84.03666689991951,
+    "shot" : "crema",
+    "targetSamples" : 32,
+    "thermalEnd" : "nominal",
+    "thermalStart" : "nominal",
+    "triangles" : 510925,
+    "wallMS" : 1787.1251250617206,
+    "width" : 1300
+  },
+  {
+    "frames" : [
+      {
+        "completeMS" : 346.7476246878505,
+        "gpuMS" : 166.8678750284016,
+        "presentedMS" : 371.5520831756294,
+        "samples" : 2,
+        "submitMS" : 177.77250008657575
+      },
+      {
+        "completeMS" : 502.79762502759695,
+        "gpuMS" : 297.2712917253375,
+        "presentedMS" : 521.5565832331777,
+        "samples" : 4,
+        "submitMS" : 197.30595825240016
+      },
+      {
+        "completeMS" : 1147.6756664924324,
+        "gpuMS" : 789.6778751164675,
+        "presentedMS" : 1171.5757916681468,
+        "samples" : 8,
+        "submitMS" : 357.6467917300761
+      },
+      {
+        "completeMS" : 1371.5907498262823,
+        "gpuMS" : 851.0020836256444,
+        "presentedMS" : 1391.5822496637702,
+        "samples" : 12,
+        "submitMS" : 517.6509167067707
+      },
+      {
+        "completeMS" : 1610.1035415194929,
+        "gpuMS" : 446.2717501446605,
+        "presentedMS" : 1631.5893749706447,
+        "samples" : 16,
+        "submitMS" : 1157.6761663891375
+      },
+      {
+        "completeMS" : 1878.3340831287205,
+        "gpuMS" : 499.0819999948144,
+        "presentedMS" : 1901.5972916968167,
+        "samples" : 20,
+        "submitMS" : 1377.1495833061635
+      },
+      {
+        "completeMS" : 2179.6444579958916,
+        "gpuMS" : 560.9528748318553,
+        "presentedMS" : 2201.6060831956565,
+        "samples" : 24,
+        "submitMS" : 1617.3488330096006
+      },
+      {
+        "completeMS" : 2442.6169167272747,
+        "gpuMS" : 544.555583037436,
+        "presentedMS" : 2461.613708175719,
+        "samples" : 28,
+        "submitMS" : 1897.3147496581078
+      },
+      {
+        "completeMS" : 2691.686666570604,
+        "gpuMS" : 492.7325416356325,
+        "presentedMS" : 2711.6210414096713,
+        "samples" : 32,
+        "submitMS" : 2196.739916689694
+      }
+    ],
+    "gpu" : "Apple M5 Max",
+    "height" : 755,
+    "integratedHeight" : 755,
+    "integratedWidth" : 1300,
+    "lighting" : "warm",
+    "mode" : "accumulation",
+    "operatingSystem" : "Version 27.0.1 (Build 26A434)",
+    "prepareMS" : 159.07054161652923,
+    "shot" : "morning",
+    "targetSamples" : 32,
+    "thermalEnd" : "nominal",
+    "thermalStart" : "nominal",
+    "triangles" : 925642,
+    "wallMS" : 2711.6210414096713,
+    "width" : 1300
+  },
+  {
+    "frames" : [
+      {
+        "completeMS" : 394.08337511122227,
+        "gpuMS" : 160.79608304426074,
+        "presentedMS" : 414.9939166381955,
+        "samples" : 2,
+        "submitMS" : 231.08437517657876
+      },
+      {
+        "completeMS" : 549.0305833518505,
+        "gpuMS" : 297.478458378464,
+        "presentedMS" : 574.9985417351127,
+        "samples" : 4,
+        "submitMS" : 251.07379164546728
+      },
+      {
+        "completeMS" : 790.2739583514631,
+        "gpuMS" : 373.3100416138768,
+        "presentedMS" : 0,
+        "samples" : 8,
+        "submitMS" : 411.10758343711495
+      },
+      {
+        "completeMS" : 1030.3752501495183,
+        "gpuMS" : 473.4109998680651,
+        "presentedMS" : 0,
+        "samples" : 12,
+        "submitMS" : 556.2385418452322
+      },
+      {
+        "completeMS" : 1299.4077918119729,
+        "gpuMS" : 506.32425025105476,
+        "presentedMS" : 1325.0205419026315,
+        "samples" : 16,
+        "submitMS" : 792.4887500703335
+      },
+      {
+        "completeMS" : 1593.165083322674,
+        "gpuMS" : 560.539708007127,
+        "presentedMS" : 1615.029125008732,
+        "samples" : 20,
+        "submitMS" : 1032.3282084427774
+      },
+      {
+        "completeMS" : 1909.214083570987,
+        "gpuMS" : 593.8188750296831,
+        "presentedMS" : 0,
+        "samples" : 24,
+        "submitMS" : 1311.0358752310276
+      },
+      {
+        "completeMS" : 2150.914541911334,
+        "gpuMS" : 539.3765000626445,
+        "presentedMS" : 2175.045541487634,
+        "samples" : 28,
+        "submitMS" : 1611.1342082731426
+      },
+      {
+        "completeMS" : 2369.725541677326,
+        "gpuMS" : 455.90112498030066,
+        "presentationRetries" : 1,
+        "presentedMS" : 2445.053500123322,
+        "samples" : 32,
+        "submitMS" : 1912.0359998196363
+      }
+    ],
+    "gpu" : "Apple M5 Max",
+    "height" : 755,
+    "integratedHeight" : 755,
+    "integratedWidth" : 1300,
+    "lighting" : "window",
+    "mode" : "accumulation",
+    "operatingSystem" : "Version 27.0.1 (Build 26A434)",
+    "prepareMS" : 213.30566657707095,
+    "shot" : "citrus",
+    "targetSamples" : 32,
+    "thermalEnd" : "nominal",
+    "thermalStart" : "nominal",
+    "triangles" : 937378,
+    "wallMS" : 2445.053500123322,
+    "width" : 1300
+  },
+  {
+    "frames" : [
+      {
+        "completeMS" : 206.29195822402835,
+        "gpuMS" : 107.82149992883205,
+        "presentedMS" : 229.6722079627216,
+        "samples" : 2,
+        "submitMS" : 95.83599958568811
+      },
+      {
+        "completeMS" : 329.6518330462277,
+        "gpuMS" : 213.10362499207258,
+        "presentedMS" : 349.675833247602,
+        "samples" : 4,
+        "submitMS" : 115.79879140481353
+      },
+      {
+        "completeMS" : 514.5401665940881,
+        "gpuMS" : 297.516250051558,
+        "presentedMS" : 539.6813745610416,
+        "samples" : 8,
+        "submitMS" : 215.8392914570868
+      },
+      {
+        "completeMS" : 693.3634164743125,
+        "gpuMS" : 357.139500323683,
+        "presentedMS" : 719.686749856919,
+        "samples" : 12,
+        "submitMS" : 335.79920791089535
+      },
+      {
+        "completeMS" : 898.2438747771084,
+        "gpuMS" : 375.6409580819309,
+        "presentedMS" : 919.6925829164684,
+        "samples" : 16,
+        "submitMS" : 520.9571248851717
+      },
+      {
+        "completeMS" : 1071.8337916769087,
+        "gpuMS" : 367.2892916947603,
+        "presentedMS" : 1099.69791630283,
+        "samples" : 20,
+        "submitMS" : 701.2364165857434
+      },
+      {
+        "completeMS" : 1205.779958050698,
+        "gpuMS" : 289.07025000080466,
+        "presentedMS" : 1229.7017914243042,
+        "samples" : 24,
+        "submitMS" : 915.7818746753037
+      },
+      {
+        "completeMS" : 1373.4754580073059,
+        "gpuMS" : 292.03412495553493,
+        "presentedMS" : 1399.7067916207016,
+        "samples" : 28,
+        "submitMS" : 1081.1207913793623
+      },
+      {
+        "completeMS" : 1532.068666536361,
+        "gpuMS" : 315.4539167881012,
+        "presentedMS" : 1549.711249768734,
+        "samples" : 32,
+        "submitMS" : 1215.8137080259621
+      }
+    ],
+    "gpu" : "Apple M5 Max",
+    "height" : 755,
+    "integratedHeight" : 755,
+    "integratedWidth" : 1300,
+    "lighting" : "window",
+    "mode" : "accumulation",
+    "operatingSystem" : "Version 27.0.1 (Build 26A434)",
+    "prepareMS" : 70.65637456253171,
+    "shot" : "catalogue",
+    "targetSamples" : 32,
+    "thermalEnd" : "nominal",
+    "thermalStart" : "nominal",
+    "triangles" : 394104,
+    "wallMS" : 1549.711249768734,
+    "width" : 1300
+  },
+  {
+    "frames" : [
+      {
+        "completeMS" : 238.8314581476152,
+        "gpuMS" : 121.70974956825376,
+        "presentedMS" : 259.6828332170844,
+        "samples" : 2,
+        "submitMS" : 114.90229144692421
+      },
+      {
+        "completeMS" : 382.9704998061061,
+        "gpuMS" : 245.49166671931744,
+        "presentedMS" : 409.6872084774077,
+        "samples" : 4,
+        "submitMS" : 135.2921249344945
+      },
+      {
+        "completeMS" : 615.2595831081271,
+        "gpuMS" : 355.7691667228937,
+        "presentedMS" : 0,
+        "samples" : 8,
+        "submitMS" : 255.79662481322885
+      },
+      {
+        "completeMS" : 861.0374163836241,
+        "gpuMS" : 465.13900021091104,
+        "presentedMS" : 889.7015415132046,
+        "samples" : 12,
+        "submitMS" : 395.5549583770335
+      },
+      {
+        "completeMS" : 1111.7209582589567,
+        "gpuMS" : 493.19758312776685,
+        "presentedMS" : 0,
+        "samples" : 16,
+        "submitMS" : 617.7049581892788
+      },
+      {
+        "completeMS" : 1371.2040414102376,
+        "gpuMS" : 494.75908325985074,
+        "presentedMS" : 1389.7162918001413,
+        "samples" : 20,
+        "submitMS" : 875.4394580610096
+      },
+      {
+        "completeMS" : 1674.2456248030066,
+        "gpuMS" : 554.0897501632571,
+        "presentedMS" : 0,
+        "samples" : 24,
+        "submitMS" : 1116.2027083337307
+      },
+      {
+        "completeMS" : 1950.2792083658278,
+        "gpuMS" : 572.7743753232062,
+        "presentedMS" : 1969.7334584780037,
+        "samples" : 28,
+        "submitMS" : 1375.536541454494
+      },
+      {
+        "completeMS" : 2285.187666770071,
+        "gpuMS" : 607.5646253302693,
+        "presentationRetries" : 1,
+        "presentedMS" : 2379.745583049953,
+        "samples" : 32,
+        "submitMS" : 1676.8452497199178
+      }
+    ],
+    "gpu" : "Apple M5 Max",
+    "height" : 755,
+    "integratedHeight" : 755,
+    "integratedWidth" : 1300,
+    "lighting" : "window",
+    "mode" : "accumulation",
+    "operatingSystem" : "Version 27.0.1 (Build 26A434)",
+    "prepareMS" : 94.85783334821463,
+    "shot" : "bistro",
+    "targetSamples" : 32,
+    "thermalEnd" : "nominal",
+    "thermalStart" : "nominal",
+    "triangles" : 492924,
+    "wallMS" : 2379.745583049953,
+    "width" : 1300
+  },
+  {
+    "frames" : [
+      {
+        "completeMS" : 257.1941250935197,
+        "gpuMS" : 153.0047501437366,
+        "presentedMS" : 0,
+        "samples" : 2,
+        "submitMS" : 101.10204201191664
+      },
+      {
+        "completeMS" : 381.3665001653135,
+        "gpuMS" : 259.5948753878474,
+        "presentedMS" : 405.36075038835406,
+        "samples" : 4,
+        "submitMS" : 121.43816705793142
+      },
+      {
+        "completeMS" : 606.5134168602526,
+        "gpuMS" : 339.03462532907724,
+        "presentedMS" : 625.3672083839774,
+        "samples" : 8,
+        "submitMS" : 266.953167039901
+      },
+      {
+        "completeMS" : 846.9180418178439,
+        "gpuMS" : 443.1627499870956,
+        "presentedMS" : 865.3742917813361,
+        "samples" : 12,
+        "submitMS" : 401.4352918602526
+      },
+      {
+        "completeMS" : 1114.1173751093447,
+        "gpuMS" : 490.9479580819607,
+        "presentedMS" : 1135.382250417024,
+        "samples" : 16,
+        "submitMS" : 620.531833730638
+      },
+      {
+        "completeMS" : 1363.2022920064628,
+        "gpuMS" : 501.953249797225,
+        "presentedMS" : 1385.3895836509764,
+        "samples" : 20,
+        "submitMS" : 860.8750416897237
+      },
+      {
+        "completeMS" : 1623.104666825384,
+        "gpuMS" : 500.9998334571719,
+        "presentedMS" : 1645.397291984409,
+        "samples" : 24,
+        "submitMS" : 1121.4633751660585
+      },
+      {
+        "completeMS" : 1910.551083739847,
+        "gpuMS" : 528.5002919845283,
+        "presentedMS" : 1935.4057917371392,
+        "samples" : 28,
+        "submitMS" : 1381.5007917582989
+      },
+      {
+        "completeMS" : 2151.376458350569,
+        "gpuMS" : 506.4515001140535,
+        "presentedMS" : 2175.4128336906433,
+        "samples" : 32,
+        "submitMS" : 1641.4701668545604
+      }
+    ],
+    "gpu" : "Apple M5 Max",
+    "height" : 755,
+    "integratedHeight" : 755,
+    "integratedWidth" : 1300,
+    "lighting" : "dusk",
+    "mode" : "accumulation",
+    "operatingSystem" : "Version 27.0.1 (Build 26A434)",
+    "prepareMS" : 83.7534167803824,
+    "shot" : "night",
+    "targetSamples" : 32,
+    "thermalEnd" : "nominal",
+    "thermalStart" : "nominal",
+    "triangles" : 429761,
+    "wallMS" : 2175.4128336906433,
+    "width" : 1300
+  }
+]

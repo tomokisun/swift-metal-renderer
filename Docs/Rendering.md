@@ -1,0 +1,112 @@
+# Swift からレンダラーを使う
+
+[最小の例](../README.md#他のアプリに組み込む) では `MetalRenderer` だけを import します。標準の座標系は右手系で、上が +Y、カメラの正面がローカルの −Z です。長さは標準でメートル、時間は秒、カメラの垂直画角と太陽角度は度で指定します。四元数を作るときの角度はラジアンです。
+
+## フレームの組み立て
+
+1. `Renderer` を描画コンテキストごとに一度作ります。コマンドキュー、パイプライン、ノイズテクスチャ、空と雲のキャッシュを所有します。同じインスタンスへの描画要求は直列に送ってください。
+2. `renderer.loader` は `Sendable` です。メッシュの作成とアップロードをバックグラウンドに分離できます。作成した GPU オブジェクトは同じ Metal デバイス上で使います。
+3. `Mesh` の三角形は反時計回りが表です。`Instance` の正の拡大率、回転、平行移動を適用した後、`Model.transform` を適用します。インスタンス配列内の各要素には独立した色を掛けられます。
+4. 描画先は 1 サンプルの `.bgra8Unorm_srgb` です。`render` が返すコマンドバッファは投入済みです。CPU が画素を読む場合は完了後にアクセスします。`snapshot` は CPU に読み戻すまで待機します。
+
+```swift
+let mesh = Mesh.roundedBox(size: [0.9, 0.9, 0.9], radius: 0.06)
+let copper = Material(color: [0.86, 0.40, 0.21], roughness: 0.28, metallic: 1)
+let copies = (0..<20).map { i in
+    Instance(position: [Float(i % 5) - 2, 0.45, Float(i / 5) - 1.5])
+}
+var group = try renderer.makeModel(mesh: mesh, material: copper, instances: copies)
+group.transform.rotation = simd_quatf(angle: seconds * 0.4, axis: [0, 1, 0])
+```
+
+上の例では四元数に `import simd` を使います。同じモデルを値コピーして親の姿勢だけを変えても頂点・インデックス・インスタンスの GPU バッファは共有されます。可変の剛体との接続例は [Impact.swift](../Sources/LandscapeScenes/Impact.swift) にあります。
+
+## 形状と材質
+
+- [Mesh.swift](../Sources/MetalRenderer/Mesh.swift) は自由なインデックス付き三角形、球、箱、角丸の箱、トーラス、回転体、標高グリッドを扱います。標高関数は X と Z を受け取ります。`TerrainErosion` を渡すと、下り勾配への流量配分と傾斜の緩和を生成時に計算します。
+- [AssetImport.swift](../Sources/MetalRenderer/AssetImport.swift) は Model I/O で読み取れるローカルの静的なモデルを扱います。階層の姿勢と上方向を反映し、サブメッシュごとに材質を保持します。法線がなければ稜線を分けて生成します。テストには OBJ を使用しました。スキニング、モーフ、モデルに含まれるカメラやアニメーション、任意のシェーダーグラフの移植には未対応です。
+- 色は線形 RGB で渡します。色画像は `loadTexture(at:sRGB: true)`、法線と ORM は `false` で読み込みます。ORM の R は遮蔽、G は粗さ、B は金属度です。G と B はパラメータに掛けるため、マップをそのまま使う場合は両方の係数を 1 にします。
+- 接空間法線の緑は正の従法線方向です。メッシュのアップロード時に `normalMap` があれば不足した接線を生成します。後から追加するときは、アップロード前に `try mesh.recalculateTangents()` を呼びます。ミラー UV の継ぎ目は頂点を分けてください。
+- 屈折率を設定した閉じたメッシュはレイトレーシングで理想誘電体として描きます。`color` は媒質を単位距離進んだときの透過色です。入れ子の媒質、色収差、粗いガラスの屈折、一般的なアルファ合成は未対応です。
+
+```swift
+var glass = Material(color: [0.74, 0.94, 0.99])
+glass.refractionIndex = 1.5
+var source = AreaLight(
+    center: [0, 4, 0], halfU: [1.2, 0, 0], halfV: [0, 0, 0.6],
+    radiance: [8, 7.1, 6.5]
+)
+source.isVisibleToCamera = false
+scene.areaLights = [source]
+```
+
+面光源の向きは `cross(halfU, halfV)` です。上の例は下向きです。光源なしの環境を作るときは `scene.environment = .zero`、`scene.sun.intensity = 0`、`scene.haze = 0` とします。点光源と面光源はそれぞれ64個までです。
+
+## 三つの描画経路
+
+### ラスタライズ
+
+[Renderer.swift](../Sources/MetalRenderer/Renderer.swift) が太陽の深度マップ、形状と材質の G-buffer、ボリューム、遅延ライティング、最終色変換を順に処理します。カメラ空間では逆 Z、影には通常の正射影深度を使います。影は光源・形状・姿勢などの変更時に更新します。拡散と GGX 鏡面反射、画面空間の近接遮蔽、薄い葉の透過、面光源の4点近似、輪郭の平滑化を行います。影の投影範囲は `Sun.shadowCenter` と `shadowRadius` に合わせてください。点光源や面光源による遮蔽は RT で評価します。
+
+### 静止画 RT
+
+[TraceGeometry.swift](../Sources/MetalRenderer/TraceGeometry.swift) がメッシュごとの下位加速構造と、各配置を格納する上位加速構造を作ります。[PathTracing.h](../Sources/MetalRenderer/Shaders/PathTracing.h) はカメラ光線と影光線を Metal の交差判定に渡し、面光源と環境マップを多重重点サンプリングで扱います。経路数を増やすと画素ごとの平均と分散が更新されます。
+
+```swift
+let settings = TraceSettings(
+    maxDepth: 8, aperture: 0.015, focusDistance: 4,
+    radianceLimit: 0, noiseThreshold: 0.015, seed: 123
+)
+let film = try renderer.makePathTracer(
+    scene, camera: camera, time: seconds, width: 1920, height: 1080,
+    settings: settings
+)
+try film.refine(samples: 128)
+let preview = try film.snapshot()
+let radiance = try film.linearPixels()
+```
+
+- `samples` は累積パス数の上限です。`noiseThreshold` を正にすると32サンプル以降、相対標準誤差が小さい画素を省きます。品質比較時は既定値の 0 を使用します。
+- `radianceLimit` は極端に明るい経路を抑えます。正の値にすると推定値に偏りが生じます。CLI と API の既定は 0、ビューアの静止画 RT は 30 です。
+- `reset(camera:)` は形状を再利用し、画素の蓄積をリセットします。光源・モデル・時刻を変える場合は新しい `PathTracer` を作ります。
+- `snapshot`、表示用の `draw`、任意の出力テクスチャへ書く `render(to:)` には露出、トーンマッピング、任意のノイズ除去を適用します。`linearPixels`、`writeEXR`、`writePFM` はフィルタ前の線形値です。画像全体の読み戻しには別途メモリを使用します。
+- 適応停止や最大深度によって微小な光源やまれな集光経路の誤差が残ります。静止画は1辺16,384画素以内、RT は全体で16,777,216画素以内です。実際に利用可能なサイズはデバイスの空きメモリにも依存します。
+
+### ライブ RT
+
+[LiveTracer.swift](../Sources/MetalRenderer/LiveTracer.swift) は毎フレーム、GPU で親子の姿勢と前フレームの変換を更新します。上位加速構造を refit し、入力画素ごとに1本の経路を追跡します。法線、粗さ、拡散色、鏡面色、深度、モーションベクトルなどを MetalFX に渡します。
+
+```swift
+let live = try renderer.makeLiveTracer(scene, camera: camera, width: 1920, height: 1080, scale: 0.7)
+try live.draw(scene, camera: camera, time: seconds, to: drawable)
+```
+
+`scale` は各辺の比率です。出力先の幅と高さは作成時に固定します。動かすときは同じ順番のモデルの `transform` を更新します。メッシュ、インスタンス配列、テクスチャの差し替え、光源数や出力サイズの変更には再作成が必要です。カメラのカットや時刻のジャンプの際は `resetHistory()` を呼びます。細線、急な移動、水面の反射では一時的なにじみが残ることがあります。
+
+## 空・雲・海
+
+[Sky.swift](../Sources/MetalRenderer/Sky.swift) と [ScatteringSky.h](../Sources/MetalRenderer/Shaders/ScatteringSky.h) で球状大気中のレイリー散乱、ミー散乱、オゾン吸収を数値積分します。高次散乱と地表付近の霞みは近似です。照明は環境マップ、単色環境、手続き生成の空の順で優先します。HDR 環境マップは正距円筒図法で上が +Y、画像の中央が −Z です。拡散照明には球面調和関数、RT には輝度と立体角による確率分布を使います。
+
+[雲](NeuralClouds.md) は単一の高度層です。水面は水平面と時間変化する波の法線で表現します。ラスタライズでは画面内の海底と雲を参照し、RT は反射・屈折方向に光線を飛ばします。[WaterLight.swift](../Sources/MetalRenderer/WaterLight.swift) と [Ocean.h](../Sources/MetalRenderer/Shaders/Ocean.h) は、波面の法線で太陽光を屈折させます。カメラ付近の14 m四方をワールド座標の格子にそろえ、水面下0.65、1.35、2.70 mで光の集中を計算し、深さで補間します。範囲外や水深5 m以上では平均照度に戻します。水深変化に合わせた3平面近似で、水面自体のうねり、砕波、多重集光、流体力学の計算は含みません。
+
+## 剛体との接続
+
+`RigidDynamics` は任意の別ライブラリです。球、向き付きの箱、カプセルに対応します。固定・運動学的・動的な剛体、回転慣性、摩擦、反発、距離・球ジョイント、レイキャスト、スリープを実装しています。
+
+```swift
+import RigidDynamics
+
+var physics = PhysicsWorld()
+physics.add(RigidBody(.box(halfExtents: [10, 0.1, 10]), motion: .fixed, position: [0, -0.1, 0]))
+let id = physics.add(RigidBody(.sphere(radius: 0.5), position: [0, 3, 0], restitution: 0.7, continuous: true))
+physics.advance(by: 1.0 / 60.0)
+let p = SIMD3<Float>(physics.bodies[id].position)
+```
+
+標準刻みは 1/120 秒です。`impact` では描画時刻を挟む2状態の位置を線形補間し、回転は球面線形補間します。物理ソルバーには固定刻みの状態だけを使います。高速衝突の連続判定は `continuous: true` の球の直線掃引に限ります。相手の移動は相対速度で扱い、区間内の姿勢は固定近似です。1ステップ32件まで衝突時刻を分割します。任意の三角形メッシュの衝突、流体、布、破壊シミュレーションには対応していません。
+
+## 動画とカメラの補足
+
+[撮影設定](Photography.md) に実寸レンズ、移動、露光時間、表示処理の例をまとめました。ライブRTは描画に必要な材質や光源をフレームごとに判定し、使わない機能を除いたMetalシェーダーを再利用します。シーンの姿勢と材質が同じなら、カメラだけを動かしても加速構造は再構築しません。草には風の時間変化があるため毎フレーム更新します。
+
+ライブRTの暗い経路は2回目の表面散乱以降に確率的打ち切りを行い、継続時は生存確率で重みを補正します。パスの上限、放射輝度の上限、時間方向のノイズ除去に起因する差は残ります。静止画やオフライン露光は同じ早期打ち切りを使いません。[テスト](../Tests/MetalRendererTests/LiveSamplingTests.swift)では均一な拡散面と間接光を含む2面の平均輝度を検査しています。

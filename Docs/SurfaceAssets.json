@@ -1,0 +1,37 @@
+[
+  {
+    "path": "Sources/LandscapeScenes/Surfaces/ganges_river_pebbles_arm_1k.jpg",
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/ganges_river_pebbles/ganges_river_pebbles_arm_1k.jpg",
+    "sha256": "37b8f017bac62b3e792d88747803d7772490ebc5b06feb2e8faa1545d81f15f8",
+    "license": "CC0-1.0",
+    "author": "Amal Kumar"
+  },
+  {
+    "path": "Sources/LandscapeScenes/Surfaces/ganges_river_pebbles_diff_2k.jpg",
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/ganges_river_pebbles/ganges_river_pebbles_diff_2k.jpg",
+    "sha256": "4284c19b6a546c8536a2d5383e5dcdbbae83ab6c2c337c7a0fb25284b0bea419",
+    "license": "CC0-1.0",
+    "author": "Amal Kumar"
+  },
+  {
+    "path": "Sources/LandscapeScenes/Surfaces/ganges_river_pebbles_disp_1k.jpg",
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/ganges_river_pebbles/ganges_river_pebbles_disp_1k.jpg",
+    "sha256": "839c30aedb5c9c8898cc525f8c1ca9340f8beb3893475e8073b7875a4832fa9e",
+    "license": "CC0-1.0",
+    "author": "Amal Kumar"
+  },
+  {
+    "path": "Sources/LandscapeScenes/Surfaces/ganges_river_pebbles_nor_gl_1k.jpg",
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/ganges_river_pebbles/ganges_river_pebbles_nor_gl_1k.jpg",
+    "sha256": "80ea9d0cf01402632e1161def4d4f4efc99df21c5382de90c8c16ee827ea7735",
+    "license": "CC0-1.0",
+    "author": "Amal Kumar"
+  },
+  {
+    "path": "Sources/LandscapeScenes/Surfaces/grass_ground_diff_1k.jpg",
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_diff_1k.jpg",
+    "sha256": "a79cc5ed65af0f80261b39a383b64a8c5272c5144d724deb43dbc29f0e4cd19b",
+    "license": "CC0-1.0",
+    "author": "Charlotte Baglioni"
+  }
+]

@@ -210,6 +210,10 @@ public struct Material {
     public var refractionIndex: Float?
     /// Dielectric specular strength. Zero selects a Lambertian diffuse lobe.
     public var specular: Float = 1
+    /// Removes the surface and its shadow where the alpha of `texture` is lower. Ray tracers reject cutouts.
+    ///
+    /// Cutouts disable early depth rejection. Draw them after opaque models and keep their overlap small.
+    public var alphaCutoff: Float?
 
     /// Creates an opaque material with optional procedural detail.
     public init(

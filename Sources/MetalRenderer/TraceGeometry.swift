@@ -161,7 +161,7 @@ struct TraceGeometry {
 }
 
 extension Model {
-    fileprivate var isTraceable: Bool { !isDeformable && vertexColors == nil }
+    fileprivate var isTraceable: Bool { !isDeformable && vertexColors == nil && material.alphaCutoff == nil }
 }
 
 private func packed(_ p: V3) -> MTLPackedFloat3 {

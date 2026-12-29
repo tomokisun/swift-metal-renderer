@@ -144,6 +144,9 @@ public final class Renderer {
                 }
             }
             let material = model.material
+            if let cutoff = material.alphaCutoff {
+                guard (0...1).contains(cutoff), material.texture != nil else { throw RenderError.invalidResource }
+            }
             guard length_squared(material.color).isFinite, length_squared(material.emission).isFinite,
                 (material.refractionIndex.map { $0 > 1 && $0.isFinite } ?? true),
                 material.specular.isFinite, material.roughness.isFinite, material.metallic.isFinite,
@@ -239,6 +242,10 @@ public final class Renderer {
                 encoder.setVertexBytes(&draw, length: length, index: 1)
                 encoder.setVertexBuffer(model.vertices, offset: 0, index: 2)
                 encoder.setVertexBuffer(model.instances, offset: 0, index: 3)
+                if var cutoff = model.material.alphaCutoff {
+                    encoder.setFragmentBytes(&cutoff, length: MemoryLayout<Float>.stride, index: 2)
+                    if shadows { encoder.setFragmentTexture(model.material.texture, index: 1) }
+                }
                 if !shadows {
                     if let colors = model.vertexColors {
                         encoder.setVertexBuffer(colors.buffer, offset: 0, index: 4)
@@ -423,6 +430,12 @@ private struct ShadowSignature: Equatable {
         let doubleSided: Bool
         let time: Float?
         let revision: Int
+        let cutout: Cutout?
+    }
+    struct Cutout: Equatable {
+        let cutoff: Float
+        let uvScale: SIMD2<Float>
+        let texture: ObjectIdentifier?
     }
     let matrix: simd_float4x4
     let casters: [Caster]
@@ -434,7 +447,12 @@ private struct ShadowSignature: Equatable {
             return Caster(
                 identity: model.geometryID, position: model.transform.position, scale: model.transform.scale,
                 orientation: model.transform.rotation.vector, doubleSided: model.isDoubleSided,
-                time: model.material.surface == .grass ? time : nil, revision: model.revision)
+                time: model.material.surface == .grass ? time : nil, revision: model.revision,
+                cutout: model.material.alphaCutoff.map {
+                    Cutout(
+                        cutoff: $0, uvScale: model.material.uvScale,
+                        texture: model.material.texture.map(ObjectIdentifier.init))
+                })
         }
     }
 }

@@ -259,3 +259,33 @@ fragment Surface geometryFragment(Varying v [[stage_in]], constant Draw& d [[buf
     s.effects = half4(d.optics);
     return s;
 }
+
+fragment Surface cutoutFragment(Varying v [[stage_in]], constant Draw& d [[buffer(1)]],
+                                constant float& cutoff [[buffer(2)]], texture2d<half> map [[texture(0)]],
+                                texture2d<half> paint [[texture(1)]], texture2d<half> slopes [[texture(2)]],
+                                texture2d<half> normalMap [[texture(3)]],
+                                texture2d<half> surfaceMap [[texture(4)]], bool front [[front_facing]]) {
+    if (paint.sample(materialSampler, v.uv * d.maps.xy).a < cutoff) discard_fragment();
+    Surface s = evaluateSurface(v, d.color, d.params, d.maps, map, paint, slopes, normalMap, surfaceMap, front);
+    s.normal.xyz *= 0.5h + 0.5h * s.effects.x;
+    s.effects = half4(d.optics);
+    return s;
+}
+
+struct CutoutShadow {
+    float4 clip [[position]];
+    float2 uv;
+};
+
+vertex CutoutShadow cutoutShadowVertex(constant Frame& f [[buffer(0)]], constant Draw& d [[buffer(1)]],
+                                       const device Vertex* vertices [[buffer(2)]],
+                                       const device Instance* instances [[buffer(3)]], uint index [[vertex_id]],
+                                       uint instance [[instance_id]]) {
+    Vertex v = vertices[index];
+    return {f.shadowMatrix * float4(vertexPosition(v, instances[instance], d, f), 1.f), v.uv * d.maps.xy};
+}
+
+fragment void cutoutShadowFragment(CutoutShadow v [[stage_in]], constant float& cutoff [[buffer(2)]],
+                                   texture2d<half> paint [[texture(1)]]) {
+    if (paint.sample(materialSampler, v.uv).a < cutoff) discard_fragment();
+}

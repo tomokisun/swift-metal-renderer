@@ -220,7 +220,7 @@ struct Pipelines {
     let library: MTLLibrary
     let scatterSun, resolveSun: MTLComputePipelineState
     let shadow, geometry, clouds, lighting, composite: MTLRenderPipelineState
-    let coloredGeometry: MTLRenderPipelineState
+    let coloredGeometry, cutoutGeometry, coloredCutoutGeometry, cutoutShadow: MTLRenderPipelineState
     let depth, shadowDepth: MTLDepthStencilState
     let noise2D, noise3D, gradients, sky, density, probes, diffusion: MTLComputePipelineState
 
@@ -261,6 +261,13 @@ struct Pipelines {
         coloredGeometry = try render(
             "Geometry with vertex colors", "coloredMeshVertex", "geometryFragment",
             [.rgba16Float, .rgba16Float, .rgba16Float], depth: true)
+        cutoutGeometry = try render(
+            "Cutout geometry", "meshVertex", "cutoutFragment",
+            [.rgba16Float, .rgba16Float, .rgba16Float], depth: true)
+        coloredCutoutGeometry = try render(
+            "Cutout geometry with vertex colors", "coloredMeshVertex", "cutoutFragment",
+            [.rgba16Float, .rgba16Float, .rgba16Float], depth: true)
+        cutoutShadow = try render("Cutout shadow", "cutoutShadowVertex", "cutoutShadowFragment", [], depth: true)
         clouds = try render("Clouds", "fullscreen", "cloudFragment", [.rgba16Float])
         lighting = try render("Lighting", "fullscreen", "lightingFragment", [.rgba16Float])
         composite = try render("Composite", "fullscreen", "compositeFragment", [.bgra8Unorm_srgb])
@@ -276,8 +283,14 @@ struct Pipelines {
     }
 
     func pipeline(for model: Model, shadows: Bool) -> MTLRenderPipelineState {
-        if shadows { return shadow }
-        return model.vertexColors == nil ? geometry : coloredGeometry
+        switch (shadows, model.material.alphaCutoff != nil, model.vertexColors != nil) {
+        case (true, false, _): shadow
+        case (true, true, _): cutoutShadow
+        case (false, false, false): geometry
+        case (false, false, true): coloredGeometry
+        case (false, true, false): cutoutGeometry
+        case (false, true, true): coloredCutoutGeometry
+        }
     }
 }
 

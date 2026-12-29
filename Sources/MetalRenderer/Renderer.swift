@@ -1,0 +1,396 @@
+import CoreGraphics
+import Foundation
+import Metal
+import QuartzCore
+import simd
+
+/// A Metal renderer with a single command queue. Use one instance per serial drawing context.
+public final class Renderer {
+    /// The device owning the renderer's resources.
+    public let device: MTLDevice
+    /// The resolution preset for secondary passes.
+    public var quality: RenderQuality
+    /// The visualization produced by the final pass.
+    public var mode: RenderMode = .shaded
+    /// Optional optical diffusion, print response and color balance for display output.
+    public var filmResponse: FilmResponse?
+    var diffusionPyramid: MTLTexture?
+
+    let queue: MTLCommandQueue
+    let pipelines: Pipelines
+    var tracePipelines: TracePipelines?
+    let noise: NoiseTextures
+    let sky: SkyLookup
+    let waterLight = WaterLight()
+    let cloudField: CloudField
+    private var targets: RenderTargets?
+    private var shadow: MTLTexture?
+    private var shadowHistory: ShadowSignature?
+
+    /// Creates the pipelines and procedural textures for a Metal device.
+    public init(device: MTLDevice? = MTLCreateSystemDefaultDevice(), quality: RenderQuality = .balanced) throws {
+        guard let device else { throw RenderError.unavailable }
+        guard let queue = device.makeCommandQueue() else { throw RenderError.allocation("Command queue") }
+        self.quality = quality
+        self.device = device
+        self.queue = queue
+        pipelines = try Pipelines(device: device)
+        cloudField = try CloudField(device: device)
+        sky = try SkyLookup(device: device)
+        noise = try NoiseTextures(queue: queue, pipelines: pipelines)
+    }
+
+    /// Uploads an indexed mesh once and batches its instances into one draw call per geometry pass.
+    public func makeModel(
+        mesh: Mesh, material: Material = Material(),
+        instances: [Instance] = [Instance()]
+    ) throws -> Model {
+        try loader.makeModel(mesh: mesh, material: material, instances: instances)
+    }
+
+    /// A stateless uploader that can prepare scenes on a background task.
+    public var loader: MeshLoader { MeshLoader(device: device) }
+
+    /// Encodes and submits a frame, presenting the sRGB drawable when the work finishes.
+    @discardableResult
+    public func draw(
+        _ scene: Scene, camera: Camera, time: Float, to drawable: CAMetalDrawable,
+        completion: MTLCommandBufferHandler? = nil
+    ) throws -> MTLCommandBuffer {
+        let command = try encode(scene, camera: camera, time: time, to: drawable.texture)
+        if let completion { command.addCompletedHandler(completion) }
+        command.present(drawable)
+        command.commit()
+        return command
+    }
+
+    /// Submits an off-screen frame to a single-sampled BGRA8 sRGB render target.
+    @discardableResult
+    public func render(_ scene: Scene, camera: Camera, time: Float, to texture: MTLTexture) throws
+        -> MTLCommandBuffer
+    {
+        let command = try encode(scene, camera: camera, time: time, to: texture)
+        command.commit()
+        return command
+    }
+
+    /// Renders a deterministic still and waits for readback. Use draw for interactive work.
+    public func snapshot(
+        _ scene: Scene, camera: Camera, time: Float = 0,
+        width: Int, height: Int
+    ) throws -> CGImage {
+        guard (1...16384).contains(width), (1...16384).contains(height),
+            width * height <= 40_000_000
+        else { throw RenderError.invalidResource }
+        let texture = try device.texture(
+            "Snapshot", .bgra8Unorm_srgb, width, height,
+            usage: .renderTarget, storage: .shared)
+        let command = try render(scene, camera: camera, time: time, to: texture)
+        command.waitUntilCompleted()
+        if let error = command.error { throw RenderError.execution(error.localizedDescription) }
+        return try texture.sRGBImage()
+    }
+
+    func validate(_ scene: Scene) throws {
+        guard scene.exposure.isFinite, scene.haze.isFinite, scene.haze >= 0,
+            scene.sun.intensity >= 0, scene.sun.intensity.isFinite, scene.sun.azimuth.isFinite,
+            scene.sun.elevation.isFinite, scene.sun.shadowRadius.isFinite, scene.sun.shadowRadius > 0,
+            scene.sun.angularRadius.isFinite, scene.sun.angularRadius >= 0, scene.sun.angularRadius < 90,
+            length_squared(scene.sun.shadowCenter).isFinite
+        else { throw RenderError.invalidLights }
+        if let rgb = scene.environment, !length_squared(rgb).isFinite || rgb.min() < 0 {
+            throw RenderError.invalidLights
+        }
+        if let clouds = scene.clouds {
+            guard clouds.base.isFinite, clouds.thickness > 0, clouds.thickness.isFinite, clouds.density >= 0,
+                clouds.density.isFinite, (0...1).contains(clouds.coverage), clouds.cellFrequency > 0,
+                clouds.cellFrequency.isFinite, length_squared(clouds.wind).isFinite,
+                length_squared(clouds.offset).isFinite
+            else { throw RenderError.invalidResource }
+        }
+        if let ocean = scene.ocean {
+            guard ocean.level.isFinite, ocean.waves.isFinite, ocean.absorption.isFinite,
+                ocean.absorption >= 0
+            else { throw RenderError.invalidResource }
+        }
+        if let map = scene.environmentMap {
+            guard map.image.device === device, map.intensity.isFinite, map.intensity >= 0, map.rotation.isFinite
+            else {
+                throw RenderError.invalidResource
+            }
+        }
+        guard scene.lights.count <= 64,
+            scene.lights.allSatisfy({
+                $0.range.isFinite && $0.range > 0 && simd_length_squared($0.position).isFinite
+                    && simd_length_squared($0.intensity).isFinite && $0.intensity.min() >= 0
+            })
+        else { throw RenderError.invalidLights }
+        guard scene.areaLights.count <= 64,
+            scene.areaLights.allSatisfy({ source in
+                let u = source.halfU, v = source.halfV
+                return length(u) > 1e-6 && length(v) > 1e-6 && abs(dot(normalize(u), normalize(v))) < 1e-4
+                    && length_squared(source.radiance).isFinite && source.radiance.min() >= 0
+                    && length_squared(source.center).isFinite
+            })
+        else { throw RenderError.invalidLights }
+        for model in scene.models {
+            guard model.vertices.device === device else { throw RenderError.invalidResource }
+            let material = model.material
+            guard length_squared(material.color).isFinite, length_squared(material.emission).isFinite,
+                (material.refractionIndex.map { $0 > 1 && $0.isFinite } ?? true),
+                material.specular.isFinite, material.roughness.isFinite, material.metallic.isFinite,
+                material.frequency.isFinite, length_squared(material.uvScale).isFinite,
+                material.normalStrength.isFinite
+            else { throw RenderError.invalidResource }
+            let textures = [model.material.texture, model.material.normalMap, model.material.surfaceMap]
+            for case let map? in textures {
+                guard map.device === device, map.textureType == .type2D, map.pixelFormat.isSampleableColor,
+                    map.usage.contains(.shaderRead) || map.usage == .unknown
+                else { throw RenderError.invalidResource }
+            }
+            guard model.transform.isValid else { throw RenderError.invalidInstance }
+        }
+    }
+
+    private func encode(_ scene: Scene, camera: Camera, time: Float, to output: MTLTexture) throws
+        -> MTLCommandBuffer
+    {
+        guard camera.isValid, time.isFinite, output.device === device, output.pixelFormat == .bgra8Unorm_srgb,
+            output.textureType == .type2D, output.sampleCount == 1,
+            output.usage.contains(.renderTarget) || output.usage == .unknown
+        else { throw RenderError.invalidResource }
+        try validate(scene)
+        let w = output.width, h = output.height
+        if targets?.hdr.width != w || targets?.hdr.height != h || targets?.quality != quality {
+            targets = try RenderTargets(device: device, width: w, height: h, quality: quality)
+        }
+        if shadow?.width != quality.shadowSize {
+            shadowHistory = nil
+            shadow = try device.texture("Sun depth", .depth32Float, quality.shadowSize, quality.shadowSize)
+        }
+        guard let t = targets, let shadow, let command = queue.makeCommandBuffer() else {
+            throw RenderError.allocation("Frame")
+        }
+        command.label = "Landscape"
+        var frame = FrameUniforms(
+            scene: scene, camera: camera, time: time, width: w, height: h,
+            mode: mode, quality: quality)
+
+        try sky.update(frame, pipeline: pipelines.sky, in: command)
+        let skyTexture = scene.environmentMap?.image ?? sky.texture
+        let (shape, probes) = try cloudField.textures(for: scene.clouds, frame: frame, renderer: self, in: command)
+        let waterFlux = try waterLight.texture(frame: frame, renderer: self, command: command)
+        func pass(
+            _ name: String, _ pipeline: MTLRenderPipelineState, colors: [MTLTexture],
+            depth: MTLTexture? = nil, clearDepth: Double = 0
+        ) throws -> MTLRenderCommandEncoder {
+            let desc = MTLRenderPassDescriptor()
+            for (i, texture) in colors.enumerated() {
+                let color = desc.colorAttachments[i]!
+                color.texture = texture
+                color.loadAction = depth == nil ? .dontCare : .clear
+                color.storeAction = .store
+            }
+            if let depth {
+                desc.depthAttachment.texture = depth
+                desc.depthAttachment.loadAction = .clear
+                desc.depthAttachment.storeAction = .store
+                desc.depthAttachment.clearDepth = clearDepth
+            }
+            guard let encoder = command.makeRenderCommandEncoder(descriptor: desc) else {
+                throw RenderError.allocation(name)
+            }
+            encoder.label = name
+            encoder.setRenderPipelineState(pipeline)
+            let length = MemoryLayout<FrameUniforms>.stride
+            encoder.setVertexBytes(&frame, length: length, index: 0)
+            encoder.setFragmentBytes(&frame, length: length, index: 0)
+            return encoder
+        }
+
+        func drawModels(_ encoder: MTLRenderCommandEncoder, shadows: Bool) {
+            encoder.setFrontFacing(.counterClockwise)
+            encoder.setDepthStencilState(shadows ? pipelines.shadowDepth : pipelines.depth)
+            if shadows {
+                encoder.setDepthBias(1.5, slopeScale: 1.7, clamp: 0.005)
+            } else {
+                encoder.setFragmentTexture(noise.map, index: 0)
+                encoder.setFragmentTexture(noise.slopes, index: 2)
+                if mode == .wireframe { encoder.setTriangleFillMode(.lines) }
+            }
+            for model in scene.models where !shadows || model.castsShadow {
+                var draw = DrawUniforms(model)
+                let length = MemoryLayout<DrawUniforms>.stride
+                encoder.setCullMode(model.isDoubleSided ? .none : .back)
+                encoder.setVertexBytes(&draw, length: length, index: 1)
+                encoder.setVertexBuffer(model.vertices, offset: 0, index: 2)
+                encoder.setVertexBuffer(model.instances, offset: 0, index: 3)
+                if !shadows {
+                    encoder.setFragmentBytes(&draw, length: length, index: 1)
+                    encoder.setFragmentTexture(model.material.texture ?? noise.map, index: 1)
+                    encoder.setFragmentTexture(model.material.normalMap ?? noise.map, index: 3)
+                    encoder.setFragmentTexture(model.material.surfaceMap ?? noise.map, index: 4)
+                }
+                encoder.drawIndexedPrimitives(
+                    type: .triangle, indexCount: model.indexCount, indexType: .uint32,
+                    indexBuffer: model.indices, indexBufferOffset: 0,
+                    instanceCount: model.instanceCount)
+            }
+            encoder.endEncoding()
+        }
+
+        func fullscreen(_ encoder: MTLRenderCommandEncoder, _ inputs: [MTLTexture]) {
+            for (i, texture) in inputs.enumerated() { encoder.setFragmentTexture(texture, index: i) }
+            encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+            encoder.endEncoding()
+        }
+
+        let signature = ShadowSignature(scene: scene, time: time)
+        if signature != shadowHistory {
+            drawModels(
+                try pass("Sun shadows", pipelines.shadow, colors: [], depth: shadow, clearDepth: 1), shadows: true)
+        }
+        drawModels(
+            try pass(
+                "Opaque surfaces", pipelines.geometry, colors: [t.albedo, t.normal, t.effects], depth: t.depth),
+            shadows: false)
+        if scene.clouds != nil && mode == .shaded {
+            let encoder = try pass("Volume integration", pipelines.clouds, colors: [t.clouds])
+            encoder.setFragmentBuffer(cloudField.network, offset: 0, index: 1)
+            fullscreen(encoder, [shape, noise.volume, t.depth, skyTexture, probes])
+        }
+        let lighting = try pass("Deferred lighting", pipelines.lighting, colors: [t.hdr])
+        var counts = SIMD2<UInt32>(UInt32(scene.lights.count), UInt32(scene.areaLights.count))
+        lighting.setFragmentBytes(&counts, length: MemoryLayout<SIMD2<UInt32>>.stride, index: 2)
+        var panels = [V4]()
+        for p in scene.areaLights {
+            panels += [V4(p.center, 0), V4(p.radiance, p.isTwoSided ? 1 : 0), V4(p.halfU, 0), V4(p.halfV, 0)]
+        }
+        if panels.isEmpty { panels = [.zero, .zero, .zero, .zero] }
+        panels.withUnsafeBytes { bytes in
+            lighting.setFragmentBytes(bytes.baseAddress!, length: bytes.count, index: 4)
+        }
+        // Keep the Metal binding valid even for a scene with no point lights.
+        var lights = [V4]()
+        lights.reserveCapacity(max(2, scene.lights.count * 2))
+        for light in scene.lights {
+            lights.append(V4(light.position, light.range))
+            lights.append(V4(light.intensity, 0))
+        }
+        if lights.isEmpty { lights = [.zero, .zero] }
+        lights.withUnsafeBytes { bytes in
+            lighting.setFragmentBytes(bytes.baseAddress!, length: bytes.count, index: 1)
+        }
+        lighting.setFragmentBuffer(scene.environmentMap?.irradiance ?? sky.zeroIrradiance, offset: 0, index: 3)
+        fullscreen(
+            lighting,
+            [t.albedo, t.normal, t.depth, shadow, t.clouds, noise.map, skyTexture, probes, t.effects, waterFlux])
+        let halo = mode == .shaded ? try diffusionTexture(for: t.hdr, command: command) : t.hdr
+        let display = try pass("Display", pipelines.composite, colors: [output])
+        var film = FilmUniforms(filmResponse, time: time)
+        display.setFragmentBytes(&film, length: MemoryLayout<FilmUniforms>.stride, index: 1)
+        fullscreen(display, [t.hdr, halo])
+        shadowHistory = signature
+        return command
+    }
+}
+
+/// A stateless mesh uploader that shares a renderer's device.
+public struct MeshLoader: Sendable {
+    let device: MTLDevice
+
+    /// Uploads an indexed mesh once and batches its instances into one draw call per geometry pass.
+    public func makeModel(
+        mesh: Mesh, material: Material = Material(),
+        instances: [Instance] = [Instance()]
+    ) throws -> Model {
+        var mesh = mesh
+        try mesh.validateIndices()
+        if (material.normalMap != nil || material.surface == .skin)
+            && mesh.vertices.contains(where: { $0.tangent.w == 0 })
+        {
+            try mesh.recalculateTangents()
+        }
+        guard mesh.vertices.allSatisfy({ $0.isValid }) else { throw RenderError.invalidMesh }
+        guard !instances.isEmpty, instances.allSatisfy({ $0.isValid }) else { throw RenderError.invalidInstance }
+        return try Model(
+            vertices: device.buffer(of: mesh.vertices, label: "Vertices"),
+            indices: device.buffer(of: mesh.indices, label: "Triangles"),
+            instances: device.buffer(of: instances, label: "Instances"),
+            indexCount: mesh.indices.count, instanceCount: instances.count, material: material)
+    }
+}
+
+extension Vertex {
+    fileprivate var isValid: Bool {
+        simd_length_squared(position).isFinite && simd_length_squared(uv).isFinite
+            && simd_length_squared(normal).isFinite && simd_length_squared(normal) > 1e-12
+    }
+}
+
+extension Instance {
+    fileprivate var isValid: Bool {
+        simd_length_squared(position).isFinite && simd_length_squared(tint).isFinite
+            && simd_length_squared(scale).isFinite && scale.min() > 0 && abs(rotation.length - 1) < 0.001
+    }
+}
+
+extension MTLTexture {
+    func sRGBImage() throws -> CGImage {
+        let rowBytes = width * 4
+        var data = Data(count: height * rowBytes)
+        data.withUnsafeMutableBytes { ptr in
+            if let address = ptr.baseAddress {
+                getBytes(address, bytesPerRow: rowBytes, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+            }
+        }
+        let alpha = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue)
+        guard let provider = CGDataProvider(data: data as CFData),
+            let space = CGColorSpace(name: CGColorSpace.sRGB),
+            let image = CGImage(
+                width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
+                bytesPerRow: rowBytes, space: space, bitmapInfo: [.byteOrder32Little, alpha],
+                provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+        else { throw RenderError.allocation("CGImage") }
+        return image
+    }
+}
+
+// Keep identity, not a strong reference to a previous scene's GPU buffers. A
+// change of camera or exposure cannot alter a world-space shadow map.
+private struct ShadowSignature: Equatable {
+    struct Caster: Equatable {
+        let identity: UUID
+        let position, scale: V3
+        let orientation: V4
+        let doubleSided: Bool
+        let time: Float?
+    }
+    let matrix: simd_float4x4
+    let casters: [Caster]
+
+    init(scene: Scene, time: Float) {
+        matrix = scene.sun.shadowMatrix
+        casters = scene.models.compactMap { model in
+            guard model.castsShadow else { return nil }
+            return Caster(
+                identity: model.geometryID, position: model.transform.position, scale: model.transform.scale,
+                orientation: model.transform.rotation.vector, doubleSided: model.isDoubleSided,
+                time: model.material.surface == .grass ? time : nil)
+        }
+    }
+}
+
+extension MTLPixelFormat {
+    fileprivate var isSampleableColor: Bool {
+        switch self {
+        case .invalid, .depth16Unorm, .depth32Float, .depth32Float_stencil8, .stencil8, .x32_stencil8,
+            .r8Uint, .r8Sint, .r16Uint, .r16Sint, .r32Uint, .r32Sint, .rg8Uint, .rg8Sint, .rg16Uint, .rg16Sint,
+            .rg32Uint, .rg32Sint, .rgba8Uint, .rgba8Sint, .rgba16Uint, .rgba16Sint, .rgba32Uint, .rgba32Sint,
+            .rgb10a2Uint:
+            return false
+        default:
+            return true
+        }
+    }
+}

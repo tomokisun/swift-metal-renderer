@@ -1,0 +1,192 @@
+inline float visibility(float3 p, float3 normal, constant Frame& f, depth2d<float> shadow) {
+    constexpr sampler compare(coord::normalized, address::clamp_to_edge, filter::linear, compare_func::less_equal);
+    float texel = 1.f / float(shadow.get_width());
+    float3 offset = normal * (f.atmosphere.z * texel * (1.7f - 1.3f * saturate(dot(normal, f.sun.xyz))));
+    float3 clip = (f.shadowMatrix * float4(p + offset, 1.f)).xyz;
+    float2 uv = float2(0.5f, -0.5f) * clip.xy + 0.5f;
+    float fade = 1.f - smoothstep(0.92f, 1.f, max(abs(clip.x), abs(clip.y)));
+    if (fade <= 0.f || clip.z <= 0.f || clip.z >= 1.f) return 1.f;
+    float value = 0.f;
+    float bias = 0.13f * texel;
+    for (int i = 0; i < 8; ++i) {
+        float a = float(i) * 2.39996f;
+        float2 delta = float2(cos(a), sin(a)) * (texel * 0.61f * sqrt(float(i) + 0.25f));
+        value += shadow.sample_compare(compare, uv + delta, clip.z - bias);
+    }
+    return mix(1.f, value * 0.125f, fade);
+}
+
+inline float ambientOcclusion(float2 uv, float3 p, float3 n, float z, constant Frame& f, depth2d<float> depth) {
+    float2 pixel = float2(f.right.w, f.up.w);
+    float radius = max(0.0001f, z * length(f.up.xyz) * 0.069f);
+    float angle = interleaved(uv / pixel) * 2.f * pi;
+    float occlusion = 0.f;
+    int count = f.options.z > 60.f ? 16 : 8;
+    for (int i = 0; i < count; ++i) {
+        float distance = (float(i) + 0.5f) / float(count);
+        float2 sampleUV =
+            uv + pixel * (1.2f + 0.034f * square(distance) / pixel.y) * float2(cos(angle), sin(angle));
+        float other = depth.sample(pointEdge, sampleUV);
+        float3 v = viewRay(sampleUV, f) * viewDepth(other, f) - p;
+        float dist = length(v);
+        occlusion += max(0.f, dot(n, v) / max(dist, 0.00001f) - 0.075f) * saturate(1.f - dist / radius);
+        angle += 2.39996f;
+    }
+    return clamp(1.f - occlusion * (2.45f / float(count)), 0.17f, 1.f);
+}
+
+// Isotropic GGX with height-correlated Smith masking and Schlick Fresnel.
+inline float3 brdf(float3 n, float3 eye, float3 color, float metal, float rough, float3 l, float specular) {
+    float3 h = safeNormalize(eye + l);
+    float nl = saturate(dot(n, l)), nv = max(0.001f, dot(n, eye)), nh = saturate(dot(n, h));
+    float alpha2 = max(0.000016f, square(square(rough)));
+    float D = alpha2 / (pi * square(square(nh) * (alpha2 - 1.f) + 1.f));
+    float G = 0.5f / max(0.001f, nl * sqrt(square(nv) * (1.f - alpha2) + alpha2) +
+                                     nv * sqrt(square(nl) * (1.f - alpha2) + alpha2));
+    float3 f0 = mix(float3(0.04f * specular), color, saturate(metal));
+    float3 fresnel =
+        specular + saturate(metal) > 0.f ? f0 + (1.f - f0) * pow5(1.f - saturate(dot(eye, h))) : float3(0.f);
+    float3 spec = min(float3(32.f), G * D * fresnel);
+    float3 diffuse = (1.f - saturate(metal)) * color;
+    if (metal < -1.f) {
+        // Energy-normalized wrapped diffuse lobe for the interactive approximation.
+        float3 wrap = float3(0.26f, 0.105f, 0.055f);
+        float3 factor = max(0.f, dot(n, l) + wrap) / ((1.f + wrap) * (1.f + wrap));
+        return diffuse * (1.f - fresnel) * mix(float3(nl), factor, 0.75f) + pi * spec * nl;
+    }
+    float foliage = max(0.f, -metal);
+    float transmission = foliage * (0.46f + 0.74f * pow5(saturate(dot(l, -eye))));
+    return (diffuse * (1.f - fresnel) + pi * spec) * nl + diffuse * transmission;
+}
+
+struct PanelLight {
+    float4 center, power, u, v;
+};
+
+struct PointLight {
+    float4 positionRange;
+    float4 intensity;
+};
+
+inline float3 illuminate(float3 n, float3 eye, float3 color, float metal, float rough, float shadow, float ao,
+                         float specular, constant Frame& f, texture2d<half> skyMap, constant float4* sh) {
+    float3 l = f.sun.xyz;
+    float nv = saturate(dot(n, eye));
+    float3 f0 = mix(float3(0.04f * specular), color, saturate(metal));
+    float3 diffuse = (1.f - saturate(metal)) * color;
+    float3 sunlight = f.illumination.x * solarTint(f) * (1.42f + 0.45f * saturate(1.f - l.y));
+    float3 direct = brdf(n, eye, color, metal, rough, l, specular) * shadow * sunlight;
+    // A four-direction hemisphere quadrature for broad diffuse sky lighting.
+    float3 sky = scatteredLight(float3(0, 1, 0), f, skyMap) * 0.30f;
+    sky += scatteredLight(float3(-0.8f, 0.6f, 0), f, skyMap) * 0.22f;
+    sky += scatteredLight(float3(0.8f, 0.6f, 0), f, skyMap) * 0.22f;
+    sky += scatteredLight(float3(0, 0.38f, -0.925f), f, skyMap) * 0.26f;
+    sky = min(sky, float3(0.68f)) * 0.86f + float3(0.061f, 0.068f, 0.084f) * f.illumination.x;
+    float3 ground = float3(0.113f, 0.091f, 0.076f) * f.illumination.x;
+    float3 irradiance = mix(ground, sky, saturate(0.49f * n.y + 0.51f));
+    float3 r = reflect(-eye, n);
+    float3 env =
+        mix(ground, scatteredLight(float3(r.x, max(r.y, 0.f), r.z), f, skyMap), smoothstep(-0.07f, 0.045f, r.y));
+    env = mix(env, irradiance, rough * rough);
+    float3 reflected = (f0 + (max(float3(1.f - rough), f0) - f0) * pow5(1.f - nv)) * env * (1.f - 0.5f * rough);
+    if (f.environment.w > 1.5f) {
+        irradiance = diffuseEnvironment(n, f, sh);
+        float level = rough * rough * float(skyMap.get_num_mip_levels() - 1);
+        reflected = (f0 + (max(float3(1.f - rough), f0) - f0) * pow5(1.f - nv)) *
+                    environmentRadiance(r, f, skyMap, level) * (1.f - 0.5f * rough);
+    } else if (f.environment.w > 0.f) {
+        irradiance = f.environment.rgb;
+        reflected = f0 * f.environment.rgb;
+    }
+    float3 indirect = (diffuse * irradiance + reflected) * ao * smoothstep(-0.22f, 0.08f, l.y);
+    return direct + indirect;
+}
+
+fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buffer(0)]],
+                                constant PointLight* lights [[buffer(1)]], constant uint2& counts [[buffer(2)]],
+                                constant PanelLight* panels [[buffer(4)]], constant float4* sh [[buffer(3)]],
+                                texture2d<half> albedo [[texture(0)]], texture2d<half> normals [[texture(1)]],
+                                depth2d<float> depth [[texture(2)]], depth2d<float> shadowMap [[texture(3)]],
+                                texture2d<half> clouds [[texture(4)]], texture2d<half> map [[texture(5)]],
+                                texture2d<half> skyMap [[texture(6)]], texture3d<half> probes [[texture(7)]],
+                                texture2d<half> effects [[texture(8)]], texture2d<half> flux [[texture(9)]]) {
+    float2 uv = in.uv;
+    float3 v = viewRay(uv, f);
+    float3 ray = normalize(v);
+    float raw = depth.sample(pointEdge, uv);
+    float z = viewDepth(raw, f);
+    float dist = raw > 0.f ? z * length(v) : 1e7f;
+    float waterDist = (f.water.x - f.camera.y) / min(ray.y, -0.000001f);
+    bool ocean = f.water.w > 0.f && ray.y < 0.f && waterDist > 0.f && waterDist < dist;
+    float3 col = 0.f, n = 0.f;
+    float shadow = 1.f;
+    uint mode = uint(f.atmosphere.w);
+    if (mode == 4) return raw > 0.f ? half4(0.42h, 0.91h, 0.82h, 1.h) : half4(0.006h, 0.012h, 0.023h, 1.h);
+
+    if (ocean) {
+        col = oceanRadiance(uv, ray, waterDist, dist, f, map, albedo, depth, clouds, skyMap, probes, flux, n);
+        dist = waterDist;
+    } else if (raw == 0.f) {
+        col = f.environment.w > 0.f ? scatteredLight(ray, f, skyMap) : skyRadiance(ray, f, map, skyMap);
+    } else {
+        float3 relative = v * z;
+        float3 p = f.camera.xyz + relative;
+        float4 a = float4(albedo.sample(pointEdge, uv));
+        float4 fx = float4(effects.sample(pointEdge, uv));
+        float4 surface = float4(normals.sample(pointEdge, uv));
+        n = safeNormalize(surface.xyz);
+        shadow = visibility(p, n, f, shadowMap);
+        shadow *= cloudShadow(p, f, probes);
+        float materialAO = saturate(2.f * length(surface.xyz) - 1.f);
+        float ao = materialAO * ambientOcclusion(uv, relative, n, z, f, depth);
+        col = illuminate(n, -ray, a.xyz, a.w, surface.w, shadow, ao, fx.w, f, skyMap, sh) + fx.rgb;
+        for (uint i = 0; i < counts.x; ++i) {
+            float4 source = lights[i].positionRange;
+            float3 delta = source.xyz - p;
+            float d2 = dot(delta, delta);
+            if (d2 >= square(source.w)) continue;
+            float cutoff = square(1.f - square(d2 / square(source.w)));
+            float3 response = brdf(n, -ray, a.xyz, a.w, surface.w, safeNormalize(delta), fx.w);
+            col += response * lights[i].intensity.rgb * (cutoff / max(d2, 0.001f));
+        }
+        // Four-point quadrature for the interactive preview of rectangular emitters.
+        for (uint i = 0; i < counts.y; ++i) {
+            PanelLight panel = panels[i];
+            float3 crossUV = cross(panel.u.xyz, panel.v.xyz);
+            for (int j = 0; j < 4; ++j) {
+                float3 q = panel.center.xyz + (j & 1 ? 0.57735f : -0.57735f) * panel.u.xyz +
+                           (j & 2 ? 0.57735f : -0.57735f) * panel.v.xyz;
+                float3 delta = q - p, l = safeNormalize(delta);
+                float cosineArea = dot(crossUV, -l);
+                if (panel.power.w > 0.f) cosineArea = abs(cosineArea);
+                float3 response = brdf(n, -ray, a.xyz, a.w, surface.w, l, fx.w);
+                col += panel.power.rgb * response * max(0.f, cosineArea) / (pi * max(0.0001f, dot(delta, delta)));
+            }
+        }
+        float haze = 1.f - exp(-dist * f.atmosphere.x);
+        float3 air = mix(float3(0.238f, 0.308f, 0.452f), horizonColor(ray, f.sun.xyz), haze * haze);
+        col = mix(col, air, haze);
+    }
+    if (mode == 1) col = n * 0.5f + 0.5f;
+    if (mode == 2) col = float3(1.f - saturate(log2(dist + 1.f) / log2(f.options.w + 1.f)));
+    if (mode == 3) col = float3(shadow);
+    if (mode == 0 && f.clouds.w > 0.f) {
+        float2 pixel = 1.f / float2(clouds.get_width(), clouds.get_height());
+        // A symmetric reconstruction filter suppresses the marching pattern at cloud edges.
+        float4 volume = 0.f;
+        float weights = 0.f;
+        for (int j = -1; j <= 1; ++j) {
+            for (int i = -1; i <= 1; ++i) {
+                float2 sampleUV = uv + float2(i, j) * pixel * 0.94f;
+                float neighbor = depth.sample(pointEdge, sampleUV);
+                float weight = (i == 0 ? 2.f : 1.f) * (j == 0 ? 2.f : 1.f);
+                if (abs(raw - neighbor) > 0.15f * max(raw, neighbor)) weight *= 0.025f;
+                volume += float4(clouds.sample(linearEdge, sampleUV)) * weight;
+                weights += weight;
+            }
+        }
+        volume /= weights;
+        col = col * (1.f - volume.a) + volume.rgb;
+    }
+    return half4(half3(clamp(col, 0.f, 128.f)), 1.h);
+}

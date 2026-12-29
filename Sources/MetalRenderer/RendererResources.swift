@@ -1,0 +1,290 @@
+import Foundation
+import Metal
+import simd
+
+/// An error detected during setup, resource validation or drawing.
+public enum RenderError: Error, LocalizedError, Equatable {
+    /// No Metal device was available.
+    case unavailable
+    /// A GPU resource or command encoder could not be created.
+    case allocation(String)
+    /// The chosen device cannot run the Metal ray-tracing kernels.
+    case rayTracingUnavailable
+    /// The path-tracing request uses incompatible geometry or invalid settings.
+    case invalidTrace
+    /// The shader bundle is absent or damaged.
+    case shader(String)
+    /// A mesh contains missing, out-of-range, or invalid triangles.
+    case invalidMesh
+    /// A model has no instances or has an invalid transform.
+    case invalidInstance
+    /// A resource belongs to another device or has an incompatible format.
+    case invalidResource
+    /// A scene has more than 64 lights or an invalid intensity or range.
+    case invalidLights
+    /// A GPU command failed after submission.
+    case execution(String)
+
+    /// A description suitable for display in the viewer.
+    public var errorDescription: String? {
+        switch self {
+        case .rayTracingUnavailable: "このデバイスは Metal レイトレーシングに対応していません。"
+        case .invalidTrace: "ジオメトリ、光源またはパストレーシングの設定が不正です。"
+        case .unavailable: "Metal 対応の GPU が見つかりません。"
+        case let .allocation(name): "Metal リソースを確保できませんでした（\(name)）。"
+        case let .shader(name): "シェーダーを読み込めませんでした（\(name)）。"
+        case .invalidMesh: "頂点または三角形インデックスが不正です。"
+        case .invalidInstance: "インスタンスの数または変換が不正です。"
+        case .invalidLights: "光源の数、位置、強度または範囲が不正です。"
+        case .invalidResource: "デバイス、テクスチャ形式またはサイズが不正です。"
+        case let .execution(reason): "GPU の実行に失敗しました。\(reason)"
+        }
+    }
+}
+
+/// Resolution of secondary effects. The output always matches the destination size.
+public enum RenderQuality: String, Sendable, CaseIterable {
+    /// Lower-resolution clouds and shadows for mobile GPUs.
+    case fast
+    /// Half-resolution volumetrics for interactive use.
+    case balanced
+    /// Full-resolution clouds and fine shadow filtering.
+    case high
+
+    var shadowSize: Int {
+        switch self {
+        case .fast: 1024;
+        case .balanced: 2048;
+        case .high: 4096
+        }
+    }
+    var cloudDivisor: Int {
+        switch self {
+        case .fast: 3;
+        case .balanced: 2;
+        case .high: 1
+        }
+    }
+    var cloudSteps: Float {
+        switch self {
+        case .fast: 32;
+        case .balanced: 52;
+        case .high: 88
+        }
+    }
+}
+
+/// A final or diagnostic view of the scene.
+public enum RenderMode: UInt32, CaseIterable, Sendable {
+    /// Fully lit, tone-mapped color.
+    case shaded
+    /// World-space normals.
+    case normals
+    /// Logarithmic camera distance.
+    case depth
+    /// Direct-light visibility.
+    case shadows
+    /// Triangle edges.
+    case wireframe
+}
+
+// These records match the layouts in Shared.h. All frame fields are 16-byte aligned.
+struct FrameUniforms {
+    var viewProjection, shadowMatrix: simd_float4x4
+    var camera, right, up, forward, sun, atmosphere, clouds, water, options, environment, illumination, sky, solar,
+        volume: V4
+
+    init(
+        scene: Scene, camera view: Camera, time: Float, width: Int, height: Int,
+        mode: RenderMode, quality: RenderQuality
+    ) {
+        let aspect = Float(width) / Float(height)
+        let layer = scene.clouds
+        let sea = scene.ocean
+        let frequency = max(0.25, min(4, layer?.cellFrequency ?? 1))
+        let span = (layer?.shape == .stratiform ? Float(10.5) : 10.8) / frequency
+        volume = [
+            span, Float(layer?.shape.rawValue ?? 0), Float(layer?.lighting.rawValue ?? 0),
+            (layer?.shape == .stratiform ? 51 : 116) * max(0, layer?.density ?? 0),
+        ]
+        let wind = (layer?.offset ?? .zero) + (layer?.wind ?? .zero) * time
+        viewProjection = view.viewProjection(aspectRatio: aspect)
+        shadowMatrix = scene.sun.shadowMatrix
+        camera = V4(view.position, time)
+        right = V4(view.right * (view.verticalSlope * aspect), 1 / Float(width))
+        up = V4(view.up * view.verticalSlope, 1 / Float(height))
+        forward = V4(view.forward, view.depthFactors.x)
+        sun = V4(scene.sun.direction, view.depthFactors.y)
+        atmosphere = [scene.haze, exp2(scene.exposure), scene.sun.shadowRadius, Float(mode.rawValue)]
+        clouds = [layer?.base ?? 0, max(1, layer?.thickness ?? 1), layer?.coverage ?? 0, layer?.density ?? 0]
+        water = [sea?.level ?? 0, sea?.waves ?? 0, sea?.absorption ?? 0, sea == nil ? 0 : 1]
+        options = [wind.x, wind.y, quality.cloudSteps, view.far]
+        environment = V4(scene.environment ?? .zero, scene.environment == nil ? 0 : 1)
+        if let map = scene.environmentMap {
+            let a = map.rotation * Float.pi / 180
+            environment = [sin(a), cos(a), map.intensity, 2]
+        }
+        sky = scene.atmosphere.profile(altitude: view.position.y)
+        let transmittance = scene.atmosphere.transmittance(
+            altitude: view.position.y, elevation: scene.sun.direction.y)
+        solar = V4(transmittance * V3(1.16, 1.14, 1.12), 0)
+        illumination = [
+            scene.sun.intensity, scene.sun.angularRadius * (.pi / 180), view.near,
+            max(0.05, layer?.cellFrequency ?? 1),
+        ]
+    }
+}
+
+struct DrawUniforms: Equatable {
+    var transform: Instance
+    var color: V4
+    var params, maps, optics: V4
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.transform.position == rhs.transform.position
+            && lhs.transform.rotation.vector == rhs.transform.rotation.vector
+            && lhs.transform.scale == rhs.transform.scale && lhs.transform.tint == rhs.transform.tint
+            && lhs.color == rhs.color && lhs.params == rhs.params && lhs.maps == rhs.maps
+            && lhs.optics == rhs.optics
+    }
+
+    init(_ model: Model) {
+        let material = model.material
+        transform = model.transform
+        color = V4(material.color, material.roughness)
+        optics = V4(material.emission, material.specular)
+        maps = [
+            material.uvScale.x, material.uvScale.y, material.normalMap == nil ? 0 : material.normalStrength,
+            material.surfaceMap == nil ? 0 : 1,
+        ]
+        params = [
+            material.metallic, Float(material.surface.rawValue), material.frequency,
+            material.texture == nil ? 0 : 1,
+        ]
+    }
+}
+
+extension MTLDevice {
+    func texture(
+        _ name: String, _ format: MTLPixelFormat, _ width: Int, _ height: Int,
+        usage: MTLTextureUsage = [.renderTarget, .shaderRead],
+        storage: MTLStorageMode = .private
+    ) throws -> MTLTexture {
+        let desc = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: format, width: width,
+            height: height, mipmapped: false)
+        desc.storageMode = storage
+        desc.usage = usage
+        guard let result = makeTexture(descriptor: desc) else { throw RenderError.allocation(name) }
+        result.label = name
+        return result
+    }
+
+    func buffer<T>(of elements: [T], label: String) throws -> MTLBuffer {
+        try elements.withUnsafeBytes { bytes in
+            guard let address = bytes.baseAddress, bytes.count <= maxBufferLength,
+                let buffer = makeBuffer(bytes: address, length: bytes.count, options: .storageModeShared)
+            else { throw RenderError.allocation(label) }
+            buffer.label = label
+            return buffer
+        }
+    }
+
+    func shaderLibrary() throws -> MTLLibrary {
+        // Prefer the compiled resource. Toolchains that copy the shader sources can compile them at runtime.
+        if Bundle.module.url(forResource: "default", withExtension: "metallib") != nil {
+            return try makeDefaultLibrary(bundle: .module)
+        }
+        func read(_ file: String) throws -> String {
+            guard let url = Bundle.module.url(forResource: file, withExtension: nil) else {
+                throw RenderError.shader(file)
+            }
+            return try String(contentsOf: url, encoding: .utf8)
+        }
+        var source = try read("Renderer.metal")
+        for header in [
+            "Shared.h", "Noise.h", "Materials.h", "Environment.h", "ScatteringSky.h", "CloudField.h",
+            "Atmosphere.h", "CloudTransport.h", "Ocean.h", "Lighting.h", "Scattering.h", "PathTracing.h",
+            "Temporal.h", "Film.h",
+        ] {
+            let body = try read(header)
+            source = source.replacingOccurrences(
+                of: "#include \"\(header)\"",
+                with: "#line 1 \"\(header)\"\n\(body)\n")
+        }
+        return try makeLibrary(source: source, options: nil)
+    }
+}
+
+struct Pipelines {
+    let library: MTLLibrary
+    let scatterSun, resolveSun: MTLComputePipelineState
+    let shadow, geometry, clouds, lighting, composite: MTLRenderPipelineState
+    let depth, shadowDepth: MTLDepthStencilState
+    let noise2D, noise3D, gradients, sky, density, probes, diffusion: MTLComputePipelineState
+
+    init(device: MTLDevice) throws {
+        let library = try device.shaderLibrary()
+        self.library = library
+        func function(_ name: String) throws -> MTLFunction {
+            guard let f = library.makeFunction(name: name) else { throw RenderError.shader(name) }
+            return f
+        }
+        func render(
+            _ name: String, _ vertex: String, _ fragment: String?, _ colors: [MTLPixelFormat],
+            depth: Bool = false
+        ) throws -> MTLRenderPipelineState {
+            let desc = MTLRenderPipelineDescriptor()
+            desc.label = name
+            desc.vertexFunction = try function(vertex)
+            desc.fragmentFunction = try fragment.map(function)
+            for (i, color) in colors.enumerated() { desc.colorAttachments[i].pixelFormat = color }
+            if depth { desc.depthAttachmentPixelFormat = .depth32Float }
+            return try device.makeRenderPipelineState(descriptor: desc)
+        }
+        func depthState(_ compare: MTLCompareFunction) throws -> MTLDepthStencilState {
+            let desc = MTLDepthStencilDescriptor()
+            desc.depthCompareFunction = compare
+            desc.isDepthWriteEnabled = true
+            guard let state = device.makeDepthStencilState(descriptor: desc) else {
+                throw RenderError.allocation("Depth")
+            }
+            return state
+        }
+        depth = try depthState(.greater)
+        shadowDepth = try depthState(.less)
+        shadow = try render("Shadow", "shadowVertex", nil, [], depth: true)
+        geometry = try render(
+            "Geometry", "meshVertex", "geometryFragment",
+            [.rgba16Float, .rgba16Float, .rgba16Float], depth: true)
+        clouds = try render("Clouds", "fullscreen", "cloudFragment", [.rgba16Float])
+        lighting = try render("Lighting", "fullscreen", "lightingFragment", [.rgba16Float])
+        composite = try render("Composite", "fullscreen", "compositeFragment", [.bgra8Unorm_srgb])
+        diffusion = try device.makeComputePipelineState(function: function("integrateGate"))
+        scatterSun = try device.makeComputePipelineState(function: function("scatterSun"))
+        resolveSun = try device.makeComputePipelineState(function: function("resolveSun"))
+        sky = try device.makeComputePipelineState(function: function("integrateAtmosphere"))
+        noise2D = try device.makeComputePipelineState(function: function("generateMap"))
+        density = try device.makeComputePipelineState(function: function("buildCloudShape"))
+        probes = try device.makeComputePipelineState(function: function("lightCloudShape"))
+        gradients = try device.makeComputePipelineState(function: function("generateSlopes"))
+        noise3D = try device.makeComputePipelineState(function: function("generateVolume"))
+    }
+}
+
+struct RenderTargets {
+    let albedo, normal, effects, depth, clouds, hdr: MTLTexture
+    let quality: RenderQuality
+
+    init(device: MTLDevice, width: Int, height: Int, quality: RenderQuality) throws {
+        self.quality = quality
+        let divisor = quality.cloudDivisor
+        albedo = try device.texture("Albedo + metallic", .rgba16Float, width, height)
+        normal = try device.texture("Normal + roughness", .rgba16Float, width, height)
+        effects = try device.texture("Emission + specular", .rgba16Float, width, height)
+        depth = try device.texture("Scene depth", .depth32Float, width, height)
+        clouds = try device.texture(
+            "Cloud radiance", .rgba16Float, max(1, width / divisor), max(1, height / divisor))
+        hdr = try device.texture("HDR", .rgba16Float, width, height)
+    }
+}

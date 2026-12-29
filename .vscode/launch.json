@@ -1,0 +1,64 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:metal-renderer}",
+            "name": "Debug render",
+            "target": "render",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug render"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:metal-renderer}",
+            "name": "Release render",
+            "target": "render",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release render"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:metal-renderer}",
+            "name": "Debug DynamicsBench",
+            "target": "DynamicsBench",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug DynamicsBench"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:metal-renderer}",
+            "name": "Release DynamicsBench",
+            "target": "DynamicsBench",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release DynamicsBench"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:metal-renderer}",
+            "name": "Debug LightBench",
+            "target": "LightBench",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug LightBench"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:metal-renderer}",
+            "name": "Release LightBench",
+            "target": "LightBench",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release LightBench"
+        }
+    ]
+}

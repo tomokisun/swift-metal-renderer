@@ -1,0 +1,91 @@
+// The CPU-side records are defined in RendererResources.swift and Scene.swift.
+struct Frame {
+    float4x4 viewProjection, shadowMatrix;
+    float4 camera;       // xyz eye, w time in seconds
+    float4 right, up;    // scaled ray basis, w reciprocal width / height
+    float4 forward;      // w reversed-Z numerator
+    float4 sun;          // w reversed-Z denominator offset
+    float4 atmosphere;   // haze, exposure, shadow extent, debug view
+    float4 clouds;       // altitude, thickness, coverage, density
+    float4 water;        // height, wave amplitude, absorption, enabled
+    float4 options;      // xy wind offset, z cloud steps, w far clipping distance
+    float4 environment;  // uniform environment when w is positive
+    float4 illumination; // sun intensity, angular radius, near clip, reserved
+    float4 sky, solar;   // Rayleigh, Mie, ozone, altitude and solar transmittance
+    float4 volume;       // horizontal period, cloud type, scatter model, extinction
+};
+
+struct Instance {
+    float3 position;
+    float4 rotation;
+    float3 scale;
+    float3 tint;
+};
+
+struct Draw {
+    Instance transform;
+    float4 color;
+    float4 params, maps, optics; // metallic, procedural material, frequency, use texture
+};
+
+struct Vertex {
+    float3 position, normal;
+    float2 uv;
+    half4 tangent;
+};
+
+struct Varying {
+    float4 clip [[position]];
+    float3 world;
+    float3 normal;
+    float3 tint;
+    float2 uv;
+    float4 tangent;
+};
+
+struct Surface {
+    half4 color [[color(0)]]; // negative metal values encode translucency
+    half4 effects [[color(2)]];
+    half4 normal [[color(1)]]; // roughness in alpha
+};
+
+struct Screen {
+    float4 position [[position]];
+    float2 uv;
+};
+
+constexpr sampler materialSampler(coord::normalized, address::repeat, filter::linear, mip_filter::linear,
+                                  max_anisotropy(4));
+constexpr sampler linearRepeat(coord::normalized, address::repeat, filter::linear, mip_filter::linear);
+constexpr sampler linearEdge(coord::normalized, address::clamp_to_edge, filter::linear);
+constexpr sampler pointEdge(coord::normalized, address::clamp_to_edge, filter::nearest);
+constant float pi = 3.14159265359f;
+
+inline float3 rotateBy(float3 p, float4 q) {
+    return p + 2.f * cross(q.xyz, cross(q.xyz, p) + q.w * p);
+}
+
+inline float3 viewRay(float2 uv, constant Frame& f) {
+    float2 ndc = float2(2.f, -2.f) * uv + float2(-1.f, 1.f);
+    return f.forward.xyz + f.right.xyz * ndc.x + f.up.xyz * ndc.y;
+}
+
+inline float viewDepth(float z, constant Frame& f) {
+    return f.forward.w / (z + f.sun.w);
+}
+
+inline float square(float x) {
+    return x * x;
+}
+inline float pow5(float x) {
+    return square(square(x)) * x;
+}
+inline float3 safeNormalize(float3 x) {
+    return x * rsqrt(max(1e-12f, dot(x, x)));
+}
+inline float2 rotate2(float2 p) {
+    return float2(0.8f * p.x - 0.6f * p.y, 0.6f * p.x + 0.8f * p.y);
+}
+inline float interleaved(float2 p) {
+    return fract(52.982f * fract(dot(p, float2(0.06711056f, 0.00583715f))));
+}

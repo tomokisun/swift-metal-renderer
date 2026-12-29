@@ -138,6 +138,11 @@ public final class Renderer {
         else { throw RenderError.invalidLights }
         for model in scene.models {
             guard model.vertices.device === device else { throw RenderError.invalidResource }
+            if let colors = model.vertexColors {
+                guard colors.buffer.device === device, colors.count >= model.vertexCount else {
+                    throw RenderError.invalidResource
+                }
+            }
             let material = model.material
             guard length_squared(material.color).isFinite, length_squared(material.emission).isFinite,
                 (material.refractionIndex.map { $0 > 1 && $0.isFinite } ?? true),
@@ -221,7 +226,13 @@ public final class Renderer {
                 encoder.setFragmentTexture(noise.slopes, index: 2)
                 if mode == .wireframe { encoder.setTriangleFillMode(.lines) }
             }
+            var pipeline = shadows ? pipelines.shadow : pipelines.geometry
             for model in scene.models where !shadows || model.castsShadow {
+                let required = pipelines.pipeline(for: model, shadows: shadows)
+                if required !== pipeline {
+                    encoder.setRenderPipelineState(required)
+                    pipeline = required
+                }
                 var draw = DrawUniforms(model)
                 let length = MemoryLayout<DrawUniforms>.stride
                 encoder.setCullMode(model.isDoubleSided ? .none : .back)
@@ -229,6 +240,9 @@ public final class Renderer {
                 encoder.setVertexBuffer(model.vertices, offset: 0, index: 2)
                 encoder.setVertexBuffer(model.instances, offset: 0, index: 3)
                 if !shadows {
+                    if let colors = model.vertexColors {
+                        encoder.setVertexBuffer(colors.buffer, offset: 0, index: 4)
+                    }
                     encoder.setFragmentBytes(&draw, length: length, index: 1)
                     encoder.setFragmentTexture(model.material.texture ?? noise.map, index: 1)
                     encoder.setFragmentTexture(model.material.normalMap ?? noise.map, index: 3)
@@ -322,6 +336,12 @@ public struct MeshLoader: Sendable {
             instances: device.buffer(of: instances, label: "Instances"),
             indexCount: mesh.indices.count, vertexCount: mesh.vertices.count, isDeformable: false,
             instanceCount: instances.count, material: material)
+    }
+
+    /// Uploads RGBA8 colors for `Model.vertexColors`. RGB is encoded as sRGB and alpha is ignored.
+    public func makeVertexColors(_ colors: [SIMD4<UInt8>]) throws -> VertexColors {
+        guard !colors.isEmpty else { throw RenderError.invalidMesh }
+        return try VertexColors(buffer: device.buffer(of: colors, label: "Vertex colors"), count: colors.count)
     }
 
     /// Uploads triangles that several deformable models can share.

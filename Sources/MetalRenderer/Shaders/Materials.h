@@ -33,6 +33,23 @@ vertex Varying meshVertex(constant Frame& f [[buffer(0)]], constant Draw& d [[bu
             d.transform.tint * inst.tint,        v.uv, float4(t, v.tangent.w)};
 }
 
+vertex Varying coloredMeshVertex(constant Frame& f [[buffer(0)]], constant Draw& d [[buffer(1)]],
+                                 const device Vertex* vertices [[buffer(2)]],
+                                 const device Instance* instances [[buffer(3)]],
+                                 const device uint* colors [[buffer(4)]], uint index [[vertex_id]],
+                                 uint instance [[instance_id]]) {
+    Vertex v = vertices[index];
+    Instance inst = instances[instance];
+    float3 pos = vertexPosition(v, inst, d, f);
+    float3 n = rotateBy(v.normal / inst.scale, inst.rotation);
+    n = normalize(rotateBy(n / d.transform.scale, d.transform.rotation));
+    float3 t = rotateBy(float3(v.tangent.xyz) * inst.scale, inst.rotation);
+    t = rotateBy(t * d.transform.scale, d.transform.rotation);
+    float3 color = unpack_unorm4x8_srgb_to_float(colors[index]).rgb;
+    return {f.viewProjection * float4(pos, 1.f), pos,  n,
+            d.transform.tint * inst.tint * color, v.uv, float4(t, v.tangent.w)};
+}
+
 inline float3 perturb(float3 n, float2 slopes, float2 skew = float2(0.f)) {
     float3 grad = float3(slopes.x, dot(slopes, skew), slopes.y);
     return normalize(n - grad + n * dot(grad, n));

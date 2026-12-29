@@ -273,9 +273,17 @@ public struct Model {
     public var isDoubleSided = false
     /// Change this after rewriting the vertices of a deformable model to redraw its shadow.
     public var revision = 0
+    /// Optional colors that multiply the material color at every vertex. Ray tracers reject them.
+    public var vertexColors: VertexColors?
 
     /// The number of triangles in the batch before culling.
     public var triangleCount: Int { indexCount / 3 * instanceCount }
+}
+
+/// One color per vertex, resident on one Metal device.
+public struct VertexColors {
+    let buffer: MTLBuffer
+    let count: Int
 }
 
 /// The reusable geometry and environmental effects for a frame.

@@ -220,6 +220,7 @@ struct Pipelines {
     let library: MTLLibrary
     let scatterSun, resolveSun: MTLComputePipelineState
     let shadow, geometry, clouds, lighting, composite: MTLRenderPipelineState
+    let coloredGeometry: MTLRenderPipelineState
     let depth, shadowDepth: MTLDepthStencilState
     let noise2D, noise3D, gradients, sky, density, probes, diffusion: MTLComputePipelineState
 
@@ -257,6 +258,9 @@ struct Pipelines {
         geometry = try render(
             "Geometry", "meshVertex", "geometryFragment",
             [.rgba16Float, .rgba16Float, .rgba16Float], depth: true)
+        coloredGeometry = try render(
+            "Geometry with vertex colors", "coloredMeshVertex", "geometryFragment",
+            [.rgba16Float, .rgba16Float, .rgba16Float], depth: true)
         clouds = try render("Clouds", "fullscreen", "cloudFragment", [.rgba16Float])
         lighting = try render("Lighting", "fullscreen", "lightingFragment", [.rgba16Float])
         composite = try render("Composite", "fullscreen", "compositeFragment", [.bgra8Unorm_srgb])
@@ -269,6 +273,11 @@ struct Pipelines {
         probes = try device.makeComputePipelineState(function: function("lightCloudShape"))
         gradients = try device.makeComputePipelineState(function: function("generateSlopes"))
         noise3D = try device.makeComputePipelineState(function: function("generateVolume"))
+    }
+
+    func pipeline(for model: Model, shadows: Bool) -> MTLRenderPipelineState {
+        if shadows { return shadow }
+        return model.vertexColors == nil ? geometry : coloredGeometry
     }
 }
 

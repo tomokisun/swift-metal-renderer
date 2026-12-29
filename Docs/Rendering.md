@@ -28,6 +28,7 @@ group.transform.rotation = simd_quatf(angle: seconds * 0.4, axis: [0, 1, 0])
 - 色は線形 RGB で渡します。色画像は `loadTexture(at:sRGB: true)`、法線と ORM は `false` で読み込みます。ORM の R は遮蔽、G は粗さ、B は金属度です。G と B はパラメータに掛けるため、マップをそのまま使う場合は両方の係数を 1 にします。
 - 接空間法線の緑は正の従法線方向です。メッシュのアップロード時に `normalMap` があれば不足した接線を生成します。後から追加するときは、アップロード前に `try mesh.recalculateTangents()` を呼びます。ミラー UV の継ぎ目は頂点を分けてください。
 - 毎フレーム形が変わるメッシュは `loader.makeDeformableModel(vertices:triangles:material:)` で作ります。`Vertex` を並べたバッファを `Renderer.commandQueue` 上の compute などで書き換え、`Model.revision` を変えると影も描き直します。ラスタライズ専用で、ライブ RT と静止画 RT は `RenderError.invalidTrace` を返します。
+- 頂点ごとの色は `loader.makeVertexColors(_:)` で作り、`Model.vertexColors` に渡します。材質の色に掛かります。頂点とは別のバッファなので、使わないモデルのメモリ量は変わりません。ラスタライズ専用で、RT は `RenderError.invalidTrace` を返します。
 - 屈折率を設定した閉じたメッシュはレイトレーシングで理想誘電体として描きます。`color` は媒質を単位距離進んだときの透過色です。入れ子の媒質、色収差、粗いガラスの屈折、一般的なアルファ合成は未対応です。
 
 ```swift

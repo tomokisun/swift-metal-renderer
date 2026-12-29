@@ -23,7 +23,7 @@ struct TraceGeometry {
     let previous: MTLBuffer?
 
     init(renderer: Renderer, scene: Scene, time: Float, dynamic: Bool = false) throws {
-        guard !scene.models.contains(where: \.isDeformable) else { throw RenderError.invalidTrace }
+        guard scene.models.allSatisfy(\.isTraceable) else { throw RenderError.invalidTrace }
         let device = renderer.device
         guard let command = renderer.queue.makeCommandBuffer(),
             let encoder = command.makeAccelerationStructureCommandEncoder()
@@ -160,6 +160,10 @@ struct TraceGeometry {
     }
 }
 
+extension Model {
+    fileprivate var isTraceable: Bool { !isDeformable && vertexColors == nil }
+}
+
 private func packed(_ p: V3) -> MTLPackedFloat3 {
     MTLPackedFloat3Make(p.x, p.y, p.z)
 }
@@ -176,7 +180,8 @@ extension PathTracer {
         guard scene.environmentMap?.image === self.scene.environmentMap?.image,
             scene.models.count == self.scene.models.count,
             scene.lights.count == self.scene.lights.count,
-            scene.areaLights.count == self.scene.areaLights.count
+            scene.areaLights.count == self.scene.areaLights.count,
+            scene.models.allSatisfy(\.isTraceable)
         else { throw RenderError.invalidTrace }
         for (a, b) in zip(scene.models, self.scene.models) {
             guard a.vertices === b.vertices, a.instances === b.instances, a.castsShadow == b.castsShadow,

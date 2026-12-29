@@ -48,6 +48,9 @@ public final class Renderer {
         try loader.makeModel(mesh: mesh, material: material, instances: instances)
     }
 
+    /// The queue that receives every frame. Commit vertex updates here before submitting the frame that draws them.
+    public var commandQueue: MTLCommandQueue { queue }
+
     /// A stateless uploader that can prepare scenes on a background task.
     public var loader: MeshLoader { MeshLoader(device: device) }
 
@@ -317,8 +320,42 @@ public struct MeshLoader: Sendable {
             vertices: device.buffer(of: mesh.vertices, label: "Vertices"),
             indices: device.buffer(of: mesh.indices, label: "Triangles"),
             instances: device.buffer(of: instances, label: "Instances"),
-            indexCount: mesh.indices.count, instanceCount: instances.count, material: material)
+            indexCount: mesh.indices.count, vertexCount: mesh.vertices.count, isDeformable: false,
+            instanceCount: instances.count, material: material)
     }
+
+    /// Uploads triangles that several deformable models can share.
+    public func makeTriangles(_ indices: [UInt32]) throws -> Triangles {
+        guard let last = indices.max(), indices.count.isMultiple(of: 3) else { throw RenderError.invalidMesh }
+        return try Triangles(
+            buffer: device.buffer(of: indices, label: "Triangles"), indexCount: indices.count,
+            vertexCount: Int(last) + 1)
+    }
+
+    /// Draws `Vertex` records that the caller rewrites, usually with a compute kernel on `Renderer.commandQueue`.
+    ///
+    /// The buffer must use tracked hazards and keep a nonzero, finite normal in every indexed record.
+    /// Ray tracers reject deformable models.
+    public func makeDeformableModel(
+        vertices: MTLBuffer, triangles: Triangles, material: Material = Material()
+    ) throws -> Model {
+        guard vertices.device === device, triangles.buffer.device === device,
+            vertices.hazardTrackingMode != .untracked,
+            vertices.length >= triangles.vertexCount * MemoryLayout<Vertex>.stride
+        else { throw RenderError.invalidResource }
+        return try Model(
+            vertices: vertices, indices: triangles.buffer,
+            instances: device.buffer(of: [Instance()], label: "Instances"),
+            indexCount: triangles.indexCount, vertexCount: triangles.vertexCount, isDeformable: true,
+            instanceCount: 1, material: material)
+    }
+}
+
+/// Validated vertex indices, resident on one Metal device.
+public struct Triangles {
+    let buffer: MTLBuffer
+    let indexCount: Int
+    let vertexCount: Int
 }
 
 extension Vertex {
@@ -365,6 +402,7 @@ private struct ShadowSignature: Equatable {
         let orientation: V4
         let doubleSided: Bool
         let time: Float?
+        let revision: Int
     }
     let matrix: simd_float4x4
     let casters: [Caster]
@@ -376,7 +414,7 @@ private struct ShadowSignature: Equatable {
             return Caster(
                 identity: model.geometryID, position: model.transform.position, scale: model.transform.scale,
                 orientation: model.transform.rotation.vector, doubleSided: model.isDoubleSided,
-                time: model.material.surface == .grass ? time : nil)
+                time: model.material.surface == .grass ? time : nil, revision: model.revision)
         }
     }
 }

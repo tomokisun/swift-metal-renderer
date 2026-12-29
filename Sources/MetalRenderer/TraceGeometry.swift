@@ -23,6 +23,7 @@ struct TraceGeometry {
     let previous: MTLBuffer?
 
     init(renderer: Renderer, scene: Scene, time: Float, dynamic: Bool = false) throws {
+        guard !scene.models.contains(where: \.isDeformable) else { throw RenderError.invalidTrace }
         let device = renderer.device
         guard let command = renderer.queue.makeCommandBuffer(),
             let encoder = command.makeAccelerationStructureCommandEncoder()

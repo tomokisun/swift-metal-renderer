@@ -259,6 +259,8 @@ public struct Model {
     let indices: MTLBuffer
     let instances: MTLBuffer
     let indexCount: Int
+    let vertexCount: Int
+    let isDeformable: Bool
     /// The number of instances in this batch.
     public let instanceCount: Int
     /// The surface applied to every instance.
@@ -269,6 +271,8 @@ public struct Model {
     public var castsShadow = true
     /// Whether to draw back faces as well as front faces.
     public var isDoubleSided = false
+    /// Change this after rewriting the vertices of a deformable model to redraw its shadow.
+    public var revision = 0
 
     /// The number of triangles in the batch before culling.
     public var triangleCount: Int { indexCount / 3 * instanceCount }

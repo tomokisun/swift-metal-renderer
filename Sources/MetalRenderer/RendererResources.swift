@@ -22,6 +22,7 @@ public enum RenderError: Error, LocalizedError, Equatable {
     case invalidResource
     /// A scene has more than 64 lights or an invalid intensity or range.
     case invalidLights
+    case upscalingUnavailable
     /// A GPU command failed after submission.
     case execution(String)
 
@@ -29,6 +30,7 @@ public enum RenderError: Error, LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .rayTracingUnavailable: "このデバイスは Metal レイトレーシングに対応していません。"
+        case .upscalingUnavailable: "このデバイスは MetalFX の時間方向の拡大に対応していません。"
         case .invalidTrace: "ジオメトリ、光源またはパストレーシングの設定が不正です。"
         case .unavailable: "Metal 対応の GPU が見つかりません。"
         case let .allocation(name): "Metal リソースを確保できませんでした（\(name)）。"
@@ -260,7 +262,8 @@ extension MTLDevice {
         }
         var source = try read("Renderer.metal")
         for header in [
-            "Shared.h", "Noise.h", "Materials.h", "FurSurface.h", "Environment.h", "ScatteringSky.h", "CloudField.h",
+            "Shared.h", "Noise.h", "Materials.h", "FurSurface.h", "Upscaling.h", "Environment.h", "ScatteringSky.h",
+            "CloudField.h",
             "Atmosphere.h", "CloudTransport.h", "Ocean.h", "Occluders.h", "Plate.h", "Skylight.h", "Lighting.h",
             "FurLight.h", "Scattering.h", "PathTracing.h",
             "Temporal.h", "Film.h", "Defocus.h",

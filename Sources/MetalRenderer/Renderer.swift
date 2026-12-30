@@ -195,9 +195,9 @@ public final class Renderer {
         }
     }
 
-    private func encode(_ scene: Scene, camera: Camera, time: Float, to output: MTLTexture) throws
-        -> MTLCommandBuffer
-    {
+    func encode(
+        _ scene: Scene, camera: Camera, time: Float, to output: MTLTexture, through upscaler: TemporalUpscaler? = nil
+    ) throws -> MTLCommandBuffer {
         guard camera.isValid, camera.isPerspective || scene.allowsParallelProjection,
             time.isFinite, output.device === device, output.pixelFormat == .bgra8Unorm_srgb,
             output.textureType == .type2D, output.sampleCount == 1,
@@ -205,7 +205,12 @@ public final class Renderer {
         else { throw RenderError.invalidResource }
         guard scene.plate?.lens.matchesEye(of: camera) ?? true else { throw RenderError.invalidResource }
         try validate(scene)
-        let w = output.width, h = output.height
+        if let upscaler {
+            guard upscaler.output == [output.width, output.height], camera.isPerspective, scene.focus == nil,
+                mode == .shaded
+            else { throw RenderError.invalidResource }
+        }
+        let w = upscaler?.input.x ?? output.width, h = upscaler?.input.y ?? output.height
         let usesSkylight = scene.skylightField != nil
         if targets?.hdr.width != w || targets?.hdr.height != h || targets?.quality != quality
             || (targets?.skyVisibility != nil) != usesSkylight
@@ -233,6 +238,7 @@ public final class Renderer {
         let skyTexture = scene.environmentMap?.image ?? sky.texture
         let (shape, probes) = try cloudField.textures(for: scene.clouds, frame: frame, renderer: self, in: command)
         let waterFlux = try waterLight.texture(frame: frame, renderer: self, command: command)
+        if let upscaler { frame.shift(by: upscaler.jitter) }
         func pass(
             _ name: String, _ pipeline: MTLRenderPipelineState?, colors: [MTLTexture?],
             depth: MTLTexture? = nil, clearDepth: Double = 0
@@ -457,10 +463,17 @@ public final class Renderer {
                 t.albedo, t.normal, t.depth, shadow, cloudRadiance ?? noise.map, noise.map, skyTexture, probes,
                 t.effects, waterFlux,
             ])
-        var halo = mode == .shaded ? try diffusionTexture(for: t.hdr, command: command) : t.hdr
+        var radiance = t.hdr
+        if let upscaler {
+            radiance = try upscaler.upscale(
+                t.hdr, depth: t.depth, of: scene.models, camera: camera, frame: frame, in: command)
+            frame.right.w = 0
+            frame.up.w = 0
+        }
+        var halo = mode == .shaded ? try diffusionTexture(for: radiance, command: command) : radiance
         if features.contains(.gatheredHalo) { halo = try gatheredHalo(from: halo, in: command) }
         var film = FilmUniforms(filmResponse, time: time)
-        let fringed = mode == .shaded && features.contains(.fur)
+        let fringed = mode == .shaded && upscaler == nil && features.contains(.fur)
         let finish = features.intersection(fringed ? [.fur, .parallelProjection, .gatheredHalo] : .gatheredHalo)
         let edges = fringed ? [t.albedo, t.normal, t.effects] : []
         if mode == .shaded, let focus = scene.focus {
@@ -478,7 +491,7 @@ public final class Renderer {
             let display = try pass("Display", pipelines.display(finish), colors: [output])
             if fringed { furs.bind(to: display, index: 3) }
             display.setFragmentBytes(&film, length: MemoryLayout<FilmUniforms>.stride, index: 1)
-            fullscreen(display, [t.hdr, halo] + (fringed ? [t.hdr, t.depth] + edges : []))
+            fullscreen(display, [radiance, halo] + (fringed ? [t.hdr, t.depth] + edges : []))
         }
         shadowHistory = signature
         return command

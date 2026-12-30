@@ -28,6 +28,7 @@ inline float3 tonemap(float3 x) {
     return saturate(x * (2.51f * x + 0.03f) / (x * (2.43f * x + 0.59f) + 0.14f));
 }
 #include "Film.h"
+#include "Upscaling.h"
 #include "Defocus.h"
 
 template <typename Raster>

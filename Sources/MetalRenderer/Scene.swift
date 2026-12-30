@@ -331,6 +331,7 @@ public struct Model {
     public var visibleBeyond: Float?
     public var matte: Matte?
     var neighbors: MTLBuffer?
+    public var past = Past.same
 
     /// The number of triangles in the batch before culling.
     public var triangleCount: Int { indexCount / 3 * instanceCount }

@@ -208,14 +208,7 @@ inline float3 illuminate(float3 n, float3 eye, float3 color, float metal, float 
     float3 diffuse = (1.f - saturate(metal)) * color;
     float3 sunlight = f.illumination.x * solarTint(f) * solarElevationFactor(l.y);
     float3 direct = brdf(n, eye, color, metal, rough, l, specular) * shadow * sunlight;
-    float3 sky = broadSky(f, skyMap);
-    float3 ground = groundLight(f);
-    float3 irradiance = mix(ground, sky, saturate(0.49f * n.y + 0.51f));
-    float3 r = reflect(-eye, n);
-    float3 env =
-        mix(ground, scatteredLight(float3(r.x, max(r.y, 0.f), r.z), f, skyMap), smoothstep(-0.07f, 0.045f, r.y));
-    env = mix(env, irradiance, rough * rough);
-    float3 reflected = (f0 + (max(float3(1.f - rough), f0) - f0) * pow5(1.f - nv)) * env * (1.f - 0.5f * rough);
+    float3 r = reflect(-eye, n), sky = 0.f, ground = 0.f, irradiance, reflected;
     if (f.environment.w > 1.5f) {
         irradiance = diffuseEnvironment(n, f, sh);
         if (features & filteredReflectionsFeature) {
@@ -229,6 +222,14 @@ inline float3 illuminate(float3 n, float3 eye, float3 color, float metal, float 
     } else if (f.environment.w > 0.f) {
         irradiance = f.environment.rgb;
         reflected = f0 * f.environment.rgb;
+    } else {
+        sky = broadSky(f, skyMap);
+        ground = groundLight(f);
+        irradiance = mix(ground, sky, saturate(0.49f * n.y + 0.51f));
+        float3 env = mix(ground, scatteredLight(float3(r.x, max(r.y, 0.f), r.z), f, skyMap),
+                         smoothstep(-0.07f, 0.045f, r.y));
+        env = mix(env, irradiance, rough * rough);
+        reflected = (f0 + (max(float3(1.f - rough), f0) - f0) * pow5(1.f - nv)) * env * (1.f - 0.5f * rough);
     }
     if (any(transmission > 0.f)) {
         float3 back = mix(ground, sky, saturate(0.51f - 0.49f * n.y));

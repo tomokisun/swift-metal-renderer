@@ -61,7 +61,7 @@ fragment half4 compositeFragment(Screen in [[stage_in]], constant Frame& f [[buf
     if (f.atmosphere.w > 0.f) return half4(half3(c), 1.h);
     if (Raster::features() & gatheredFeature) {
         float4 light = float4(hdr.sample(pointEdge, uv));
-        c = light.rgb / light.a;
+        c = light.rgb / max(light.a, 1.e-3f);
     } else {
         c = smoothedEdge(c, uv, pixel, hdr);
     }

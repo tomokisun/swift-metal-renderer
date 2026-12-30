@@ -416,6 +416,8 @@ public final class Renderer {
                 colors: [openness!])
             fullscreen(coarse, [t.normal, t.depth])
         }
+        let veil = try turn?.veil?(command)
+        if veil != nil { features.insert(.veiled) }
         let transmissionBuffer =
             transmissions.isEmpty ? nil : try device.buffer(of: transmissions, label: "Thin materials")
         let lighting = try pass(
@@ -431,6 +433,7 @@ public final class Renderer {
             }
         }
         if features.contains(.coarseOcclusion) { lighting.setFragmentTexture(openness, index: 21) }
+        if let veil { lighting.setFragmentTexture(veil, index: 22) }
         if features.contains(.fur) { furs.bind(to: lighting, index: 17) }
         if let baked = scene.bakedLight {
             baked.record.withUnsafeBytes { lighting.setFragmentBytes($0.baseAddress!, length: $0.count, index: 9) }

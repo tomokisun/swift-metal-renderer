@@ -5,7 +5,8 @@ import simd
 
 /// The one surface a picture's light is added up on. Keep it between pictures of the same size.
 public struct GatheringSurface: ~Copyable {
-    let light: MTLTexture
+    /// The sum of the samples: radiance in RGB, and in alpha how many of them came through their veils.
+    public let light: MTLTexture
 
     /// Starts a picture. The output is written once, together with the last sample.
     public consuming func open(_ count: SampleCount, onto output: MTLTexture) -> OpenPicture {
@@ -48,12 +49,17 @@ extension Renderer {
 
     /// Submits one sample of a picture. Pass the scene and the camera as they are at the sample's place in the
     /// shutter. The renderer moves the pixel, the lens of `Scene.focus` and the sun's disc by itself.
+    ///
+    /// A veil is something laid over the developed picture, such as dust. Its closure runs once the renderer's
+    /// `depth` and `matte` hold this sample, and returns a texture whose alpha is the share of light it hides.
     public func render(
-        _ scene: Scene, camera: Camera, time: Float, through picture: consuming OpenPicture
+        _ scene: Scene, camera: Camera, time: Float, through picture: consuming OpenPicture,
+        behind veil: ((MTLCommandBuffer) throws -> MTLTexture?)? = nil
     ) throws -> GatheringStep {
         let sample = picture.sample
         let method: DrawMethod =
-            sample.count == .one ? .once : .gathering(GatheringTurn(sample: sample, light: picture.surface.light))
+            sample.count == .one
+            ? .once : .gathering(GatheringTurn(sample: sample, light: picture.surface.light, veil: veil))
         let command = try encode(scene, camera: camera, time: time, to: picture.output, by: method)
         command.commit()
         return sample.isLast ? .developed(picture.abandon(), command) : .next(picture.afterDrawing(), command)
@@ -102,6 +108,7 @@ struct GatheringTurn {
 
     let sample: PictureSample
     let light: MTLTexture
+    let veil: ((MTLCommandBuffer) throws -> MTLTexture?)?
 
     var load: MTLLoadAction { sample.index == 0 ? .clear : .load }
 

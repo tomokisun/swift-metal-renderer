@@ -298,6 +298,7 @@ struct RasterFeatures: OptionSet, Hashable {
     static let matte = Self(rawValue: 1 << 15)
     static let sharpenedTextures = Self(rawValue: 1 << 16)
     static let gathered = Self(rawValue: 1 << 17)
+    static let veiled = Self(rawValue: 1 << 18)
 
     init(rawValue: UInt32) { self.rawValue = rawValue }
 

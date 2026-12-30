@@ -345,7 +345,8 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
                                 texture3d<half> skyField [[texture(18)]], texture3d<half> sunField [[texture(19)]],
                                 texture2d<half> skyVisibility [[texture(20)]],
                                 constant Fur* furs [[buffer(17)]], constant OccluderTiles& tiles [[buffer(18)]],
-                                texture2d<float> coarseOpenness [[texture(21)]]) {
+                                texture2d<float> coarseOpenness [[texture(21)]],
+                                texture2d<half> veil [[texture(22)]]) {
     float2 uv = in.uv;
     SurroundingBodies nearBodies = Raster::features() & tiledOccludersFeature
                                        ? SurroundingBodies::among(tiles.around(in.position.xy))
@@ -550,7 +551,10 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
         volume /= weights;
         col = col * (1.f - volume.a) + volume.rgb;
     }
-    if (Raster::features() & gatheredFeature) return half4(half3(clamp(col, 0.f, f.sampling.y)), 1.h);
+    if (Raster::features() & gatheredFeature) {
+        float open = Raster::features() & veiledFeature ? 1.f - float(veil.sample(linearEdge, uv).a) : 1.f;
+        return half4(half3(clamp(col, 0.f, f.sampling.y) * open), half(open));
+    }
     return half4(half3(clamp(col, 0.f, 128.f)), Raster::features() & gatheredHaloFeature && !isCoat ? 0.h : 1.h);
 }
 

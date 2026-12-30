@@ -16,7 +16,7 @@ kernel void integrateGatheredGate(texture2d<half> source [[texture(0)]],
                                   uint2 p [[thread_position_in_grid]]) {
     float2 uv = (float2(p) + 0.5f) / float2(gate.get_width(), gate.get_height());
     float4 c = float4(source.sample(linearEdge, uv, level(0)));
-    gate.write(half4(half3(c.rgb / c.a), 1.h), p);
+    gate.write(half4(half3(c.rgb / max(c.a, 1.e-3f)), 1.h), p);
 }
 
 inline float3 scatteredHalo(float2 uv, texture2d<half> pyramid) {

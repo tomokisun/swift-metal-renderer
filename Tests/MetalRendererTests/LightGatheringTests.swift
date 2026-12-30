@@ -200,6 +200,40 @@ struct LightGatheringTests {
         }
     }
 
+    private func veil(of hidden: Float) throws -> MTLTexture {
+        let veil = try renderer.device.texture(
+            "Veil", .rgba16Float, 1, 1, usage: .shaderRead, storage: .shared)
+        var texel = SIMD4<Float16>(0, 0, 0, Float16(hidden))
+        veil.replace(region: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0, withBytes: &texel, bytesPerRow: 8)
+        return veil
+    }
+
+    @Test func aSampleCountsOnlyAsFarAsItsVeilLetsItThrough() throws {
+        let output = try renderer.device.texture(
+            "Canvas", .bgra8Unorm_srgb, size.x, size.y, usage: .renderTarget, storage: .shared)
+        let lit = dark([try glow(1.2, at: [0, 0, -5], width: 40)]),
+            half = dark([try glow(0.3, at: [0, 0, -5], width: 40)])
+        let expected = try gathered(.sixteen, half, ahead)
+        var picture = try renderer.makeGatheringSurface(width: size.x, height: size.y).open(.sixteen, onto: output)
+        while true {
+            let isLit = picture.sample.index.isMultiple(of: 2), veil = try veil(of: isLit ? 0.75 : 0.25)
+            var depthSeen = false
+            let step = try renderer.render(isLit ? lit : dark([]), camera: ahead, time: 0, through: picture) { _ in
+                depthSeen = renderer.depth?.width == size.x
+                return veil
+            }
+            #expect(depthSeen)
+            switch consume step {
+            case let .next(rest, _): picture = rest
+            case let .developed(surface, command):
+                command.waitUntilCompleted()
+                #expect(surface.light.width == size.x)
+                #expect(try error(levels(output.sRGBImage()), expected) < 0.6)
+                return
+            }
+        }
+    }
+
     @Test func impossiblePicturesAreRefused() throws {
         let scene = try railings()
         let output = try renderer.device.texture(

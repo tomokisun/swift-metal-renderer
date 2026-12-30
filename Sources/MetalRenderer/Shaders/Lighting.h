@@ -273,6 +273,8 @@ inline float3 facingViewer(float3 n, float3 ray) {
     return normalize(n - ray * max(0.f, 0.02f + dot(n, ray)));
 }
 
+#include "FurLight.h"
+
 template <typename Raster>
 fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buffer(0)]],
                                 constant PointLight* lights [[buffer(1)]], constant uint2& counts [[buffer(2)]],
@@ -299,7 +301,8 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
                                 constant SkylightGrid& grid [[buffer(14)]], constant float* heights [[buffer(15)]],
                                 constant float4* upper [[buffer(16)]], texture2d<float> ground [[texture(17)]],
                                 texture3d<half> skyField [[texture(18)]], texture3d<half> sunField [[texture(19)]],
-                                texture2d<half> skyVisibility [[texture(20)]]) {
+                                texture2d<half> skyVisibility [[texture(20)]],
+                                constant Fur* furs [[buffer(17)]]) {
     float2 uv = in.uv;
     bool isParallel = Raster::features() & parallelProjectionFeature;
     float3 v = isParallel ? f.forward.xyz : viewRay(uv, f);
@@ -337,9 +340,13 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
         n = safeNormalize(surface.xyz);
         if (Raster::features() & filteredReflectionsFeature) n = facingViewer(n, ray);
         float3 shadowNormal = thin.backOnly && dot(n, f.sun.xyz) < 0.f ? -n : n;
-        shadow = Raster::features() & blurredShadowsFeature
-                     ? blurredVisibility(p, shadowNormal, in.position.xy, f, shadowBlur, shadowMap)
-                     : visibility(p, shadowNormal, f, shadowMap);
+        bool isFurred = (Raster::features() & furFeature) && isFur(a.w);
+        if (isFurred)
+            shadow = furVisibility(p, shadowNormal, f, shadowMap);
+        else
+            shadow = Raster::features() & blurredShadowsFeature
+                         ? blurredVisibility(p, shadowNormal, in.position.xy, f, shadowBlur, shadowMap)
+                         : visibility(p, shadowNormal, f, shadowMap);
         if (Raster::features() & stillShadowsFeature) {
             float share = beyondTheMap(p, f);
             for (int i = 0; i < 2 && share > 0.f; ++i) {
@@ -359,11 +366,20 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
             ao = min(ao, materialAO * open);
         }
         float3 transmission = thin.backOnly ? thin.tint * thin.amount : float3(0.f);
+        FurSurface fur = {};
+        float furred = 0.f;
+        if (isFurred) {
+            furred = furCoverage(a.w);
+            fur = furSurface(furs[furIndex(a.w)], n, -ray, a.xyz, surface.w, fx, materialAO);
+            a.w = 0.f;
+            fx = float4(0.f, 0.f, 0.f, 1.f);
+        }
+        LocalLight light = {};
+        float weight = 0.f, globalAO = ao;
         if (Raster::features() & (plateFeature | skylightFieldFeature)) {
             float3 sunlight = sunlightAtSurface(f);
             float3 r = reflect(ray, n);
-            float weight = 1.f, globalAO = ao;
-            LocalLight light;
+            weight = 1.f;
             if (Raster::features() & plateFeature) {
                 light = plateLight(p, n, r, plate, gridCoefficients, transmission);
             } else {
@@ -388,6 +404,11 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
             col = illuminate(n, -ray, a.xyz, a.w, surface.w, shadow, ao, fx.w, f, skyMap, sh, Raster::features(),
                              transmission) + fx.rgb;
         }
+        if (isFurred) {
+            float3 direct = furResponse(fur, f.sun.xyz) * shadow * sunlightAtSurface(f);
+            float3 ambient = furAmbient(fur, light, weight, mix(globalAO, ao, weight), f, skyMap, sh);
+            col = mix(col, direct + ambient * smoothstep(-0.22f, 0.08f, f.sun.y), furred);
+        }
         if ((Raster::features() & transmissionFeature) && thin.receives(n, f.sun.xyz)) {
             float3 sunlight = sunlightAtSurface(f);
             col += thin.light(a.xyz, -ray, f.sun.xyz) * shadow * sunlight;
@@ -400,6 +421,7 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
             float cutoff = square(1.f - square(d2 / square(source.w)));
             float3 l = safeNormalize(delta);
             float3 response = brdf(n, -ray, a.xyz, a.w, surface.w, l, fx.w);
+            if (isFurred) response = mix(response, furResponse(fur, l), furred);
             if ((Raster::features() & transmissionFeature) && thin.receives(n, l))
                 response += thin.light(a.xyz, -ray, l);
             col += response * lights[i].intensity.rgb * (cutoff / max(d2, 0.001f));
@@ -415,6 +437,7 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
                 float cosineArea = dot(crossUV, -l);
                 if (panel.power.w > 0.f) cosineArea = abs(cosineArea);
                 float3 response = brdf(n, -ray, a.xyz, a.w, surface.w, l, fx.w);
+                if (isFurred) response = mix(response, furResponse(fur, l), furred);
                 if ((Raster::features() & transmissionFeature) && thin.receives(n, l))
                     response += thin.light(a.xyz, -ray, l);
                 col += panel.power.rgb * response * max(0.f, cosineArea) / (pi * max(0.0001f, dot(delta, delta)));

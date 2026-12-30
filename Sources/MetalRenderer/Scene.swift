@@ -227,6 +227,7 @@ public struct Material {
     /// Dielectric specular strength. Zero selects a Lambertian diffuse lobe.
     public var specular: Float = 1
     public var alphaCutoff: Float?
+    public var fur: Fur?
     public var translucency: Float = 0
     public var transmittedTint: SIMD3<Float> = .one
 
@@ -274,6 +275,11 @@ extension Material {
     }
 
     var transmission: SIMD4<Float> { SIMD4(transmittedTint, translucency) }
+
+    var hasValidFur: Bool {
+        guard let fur else { return true }
+        return fur.sheen.isValid && surfaceMap != nil && alphaCutoff == nil && !usesTransmission
+    }
 }
 
 /// A translation, rotation, and nonuniform scale with an optional color tint.
@@ -323,6 +329,7 @@ public struct Model {
     public var revision = 0
     public var vertexColors: VertexColors?
     public var visibleBeyond: Float?
+    var neighbors: MTLBuffer?
 
     /// The number of triangles in the batch before culling.
     public var triangleCount: Int { indexCount / 3 * instanceCount }

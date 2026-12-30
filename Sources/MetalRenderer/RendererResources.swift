@@ -260,9 +260,9 @@ extension MTLDevice {
         }
         var source = try read("Renderer.metal")
         for header in [
-            "Shared.h", "Noise.h", "Materials.h", "Environment.h", "ScatteringSky.h", "CloudField.h",
+            "Shared.h", "Noise.h", "Materials.h", "FurSurface.h", "Environment.h", "ScatteringSky.h", "CloudField.h",
             "Atmosphere.h", "CloudTransport.h", "Ocean.h", "Occluders.h", "Plate.h", "Skylight.h", "Lighting.h",
-            "Scattering.h", "PathTracing.h",
+            "FurLight.h", "Scattering.h", "PathTracing.h",
             "Temporal.h", "Film.h", "Defocus.h",
         ] {
             let body = try read(header)
@@ -286,6 +286,7 @@ struct RasterFeatures: OptionSet, Hashable {
     static let stillShadows = Self(rawValue: 1 << 7)
     static let transmission = Self(rawValue: 1 << 8)
     static let skylightField = Self(rawValue: 1 << 9)
+    static let fur = Self(rawValue: 1 << 10)
 
     init(rawValue: UInt32) { self.rawValue = rawValue }
 
@@ -301,9 +302,14 @@ struct RasterFeatures: OptionSet, Hashable {
         if scene.models.contains(where: { $0.isVisible && $0.material.usesTransmission }) {
             insert(.transmission)
         }
+        if scene.models.contains(where: { $0.isVisible && $0.material.fur != nil }) { insert(.fur) }
     }
 
     var geometry: Self { intersection([.filteredReflections, .skylightField]) }
+
+    var surfaceFormats: [MTLPixelFormat] {
+        [.rgba16Float, .rgba16Float, .rgba16Float] + (contains(.skylightField) ? [.r16Float] : [])
+    }
 
     func geometry(for model: Model) -> Self {
         var result = geometry
@@ -422,9 +428,10 @@ struct Pipelines {
         }
     }
 
-    func defocusedDisplay() throws -> MTLRenderPipelineState {
-        try specialized.pipeline(
-            "fullscreen", "specializedCompositeFragment", .defocus, colors: [.bgra8Unorm_srgb])
+    func display(_ features: RasterFeatures) throws -> MTLRenderPipelineState {
+        guard !features.isEmpty else { return composite }
+        return try specialized.pipeline(
+            "fullscreen", "specializedCompositeFragment", features, colors: [.bgra8Unorm_srgb])
     }
 
     func pipeline(for model: Model, shadows: Bool, features: RasterFeatures) throws -> MTLRenderPipelineState {
@@ -432,6 +439,17 @@ struct Pipelines {
         let isTrimmed = model.visibleBeyond != nil && !shadows
         let geometryFeatures = shadows ? [] : features.geometry(for: model)
         let usesSkyVisibility = !shadows && model.vertexColors?.alpha == .skyVisibility
+        if model.material.fur != nil && !shadows {
+            let vertex =
+                switch model.vertexColors?.alpha {
+                case nil: "combedMeshVertex"
+                case .ignored: "combedColoredMeshVertex"
+                case .skyVisibility: "combedSkyMeshVertex"
+                }
+            return try specialized.pipeline(
+                vertex, usesSkyVisibility ? "skyFurFragment" : "furFragment", geometryFeatures,
+                colors: geometryFeatures.surfaceFormats, depth: true)
+        }
         guard geometryFeatures.isEmpty && !isTrimmed && !usesSkyVisibility else {
             let vertex =
                 switch (isTrimmed, model.vertexColors?.alpha) {
@@ -449,9 +467,8 @@ struct Pipelines {
                 case (false, true): "skyGeometryFragment"
                 case (true, true): "skyCutoutFragment"
                 }
-            var formats: [MTLPixelFormat] = [.rgba16Float, .rgba16Float, .rgba16Float]
-            if geometryFeatures.contains(.skylightField) { formats.append(.r16Float) }
-            return try specialized.pipeline(vertex, fragment, geometryFeatures, colors: formats, depth: true)
+            return try specialized.pipeline(
+                vertex, fragment, geometryFeatures, colors: geometryFeatures.surfaceFormats, depth: true)
         }
         return switch (shadows, isCutout, isColored) {
         case (true, false, _): shadow

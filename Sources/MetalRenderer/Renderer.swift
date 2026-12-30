@@ -96,6 +96,8 @@ public final class Renderer {
     }
 
     func validate(_ scene: Scene) throws {
+        guard Set(scene.models.lazy.filter(\.isVisible).compactMap(\.material.fur?.sheen)).count <= Fur.Sheen.limit
+        else { throw RenderError.invalidResource }
         guard scene.exposure.isFinite, scene.haze.isFinite, scene.haze >= 0,
             scene.sun.intensity >= 0, scene.sun.intensity.isFinite, scene.sun.azimuth.isFinite,
             scene.sun.elevation.isFinite, scene.sun.shadowRadius.isFinite, scene.sun.shadowRadius > 0,
@@ -172,9 +174,10 @@ public final class Renderer {
                 (material.refractionIndex.map { $0 > 1 && $0.isFinite } ?? true),
                 material.specular.isFinite, material.roughness.isFinite, material.metallic.isFinite,
                 material.frequency.isFinite, length_squared(material.uvScale).isFinite,
-                material.normalStrength.isFinite, material.hasValidTransmission
+                material.normalStrength.isFinite, material.hasValidTransmission, material.hasValidFur,
+                material.fur == nil || model.neighbors != nil
             else { throw RenderError.invalidResource }
-            let textures = [model.material.texture, model.material.normalMap, model.material.surfaceMap]
+            let textures = [material.texture, material.normalMap, material.surfaceMap, material.fur?.flow]
             for case let map? in textures {
                 guard map.device === device, map.textureType == .type2D, map.pixelFormat.isSampleableColor,
                     map.usage.contains(.shaderRead) || map.usage == .unknown
@@ -252,6 +255,7 @@ public final class Renderer {
         }
 
         let features = RasterFeatures(scene, camera)
+        let furs = FurRack(scene)
         var transmissions = [TransmissionRecord]()
         func drawModels(_ encoder: MTLRenderCommandEncoder, shadows: Bool) throws {
             defer { encoder.endEncoding() }
@@ -288,6 +292,13 @@ public final class Renderer {
                     }
                     if var nearest = model.visibleBeyond {
                         encoder.setVertexBytes(&nearest, length: MemoryLayout<Float>.stride, index: 5)
+                    }
+                    if let fur = model.material.fur {
+                        var place = furs.place(of: fur), nearest = model.visibleBeyond ?? -camera.far
+                        encoder.setVertexBytes(&nearest, length: MemoryLayout<Float>.stride, index: 5)
+                        encoder.setVertexBuffer(model.neighbors, offset: 0, index: 6)
+                        encoder.setFragmentBytes(&place, length: MemoryLayout<UInt32>.stride, index: 3)
+                        encoder.setFragmentTexture(fur.flow, index: 5)
                     }
                     if model.material.usesTransmission {
                         var index = UInt32(transmissions.count)
@@ -347,6 +358,7 @@ public final class Renderer {
             lighting.setFragmentBuffer(transmissionBuffer, offset: 0, index: 13)
         }
         if !bodies.isEmpty { bind(bodies, to: lighting) }
+        if features.contains(.fur) { furs.bind(to: lighting, index: 17) }
         if let baked = scene.bakedLight {
             baked.record.withUnsafeBytes { lighting.setFragmentBytes($0.baseAddress!, length: $0.count, index: 9) }
         }
@@ -396,19 +408,24 @@ public final class Renderer {
             [t.albedo, t.normal, t.depth, shadow, t.clouds, noise.map, skyTexture, probes, t.effects, waterFlux])
         let halo = mode == .shaded ? try diffusionTexture(for: t.hdr, command: command) : t.hdr
         var film = FilmUniforms(filmResponse, time: time)
+        let fringed = mode == .shaded && features.contains(.fur)
+        let finish = fringed ? features.intersection([.fur, .parallelProjection]) : []
+        let edges = fringed ? [t.albedo, t.normal, t.effects] : []
         if mode == .shaded, let focus = scene.focus {
             var lens = DefocusUniforms(focus, camera: camera, height: h, quality: quality)
             let blurred = try lensDefocus.blur(
                 t.hdr, depth: t.depth, through: &lens, pipelines: pipelines, in: command
             ) { try pass($0, $1, colors: [$2]) }
-            let display = try pass("Display through a lens", pipelines.defocusedDisplay(), colors: [output])
+            let display = try pass("Display through a lens", pipelines.display(finish.union(.defocus)), colors: [output])
+            if fringed { furs.bind(to: display, index: 3) }
             display.setFragmentBytes(&film, length: MemoryLayout<FilmUniforms>.stride, index: 1)
             display.setFragmentBytes(&lens, length: MemoryLayout<DefocusUniforms>.stride, index: 2)
-            fullscreen(display, [t.hdr, halo, blurred, t.depth])
+            fullscreen(display, [t.hdr, halo, blurred, t.depth] + edges)
         } else {
-            let display = try pass("Display", pipelines.composite, colors: [output])
+            let display = try pass("Display", pipelines.display(finish), colors: [output])
+            if fringed { furs.bind(to: display, index: 3) }
             display.setFragmentBytes(&film, length: MemoryLayout<FilmUniforms>.stride, index: 1)
-            fullscreen(display, [t.hdr, halo])
+            fullscreen(display, [t.hdr, halo] + (fringed ? [t.hdr, t.depth] + edges : []))
         }
         shadowHistory = signature
         return command
@@ -479,7 +496,8 @@ public struct MeshLoader: Sendable {
             indices: device.buffer(of: mesh.indices, label: "Triangles"),
             instances: device.buffer(of: instances, label: "Instances"),
             indexCount: mesh.indices.count, vertexCount: mesh.vertices.count, isDeformable: false,
-            instanceCount: instances.count, material: material)
+            instanceCount: instances.count, material: material,
+            neighbors: material.fur == nil ? nil : neighbors(mesh.indices, vertexCount: mesh.vertices.count))
     }
 
     public func makeVertexColors(_ colors: [SIMD4<UInt8>]) throws -> VertexColors {
@@ -499,6 +517,32 @@ public struct MeshLoader: Sendable {
             vertexCount: Int(last) + 1)
     }
 
+    public func makeLinkedTriangles(_ indices: [UInt32]) throws -> Triangles {
+        var triangles = try makeTriangles(indices)
+        triangles.neighbors = try neighbors(indices, vertexCount: triangles.vertexCount)
+        return triangles
+    }
+
+    private func neighbors(_ indices: [UInt32], vertexCount: Int) throws -> MTLBuffer {
+        var fan = [UInt32](repeating: 0, count: vertexCount + 1 + 2 * indices.count)
+        guard UInt32(exactly: fan.count) != nil else { throw RenderError.invalidMesh }
+        for index in indices { fan[Int(index)] += 2 }
+        var end = UInt32(vertexCount + 1)
+        for id in 0..<vertexCount {
+            end += fan[id]
+            fan[id] = end
+        }
+        fan[vertexCount] = end
+        for corner in indices.indices {
+            let first = corner - corner % 3, id = Int(indices[corner])
+            fan[id] -= 2
+            let place = Int(fan[id])
+            fan[place] = indices[first + (corner + 1) % 3]
+            fan[place + 1] = indices[first + (corner + 2) % 3]
+        }
+        return try device.buffer(of: fan, label: "Neighbors")
+    }
+
     public func makeDeformableModel(
         vertices: MTLBuffer, triangles: Triangles, material: Material = Material()
     ) throws -> Model {
@@ -510,7 +554,7 @@ public struct MeshLoader: Sendable {
             vertices: vertices, indices: triangles.buffer,
             instances: device.buffer(of: [Instance()], label: "Instances"),
             indexCount: triangles.indexCount, vertexCount: triangles.vertexCount, isDeformable: true,
-            instanceCount: 1, material: material)
+            instanceCount: 1, material: material, neighbors: triangles.neighbors)
     }
 }
 
@@ -518,10 +562,12 @@ public struct Triangles {
     let buffer: MTLBuffer
     let indexCount: Int
     let vertexCount: Int
+    var neighbors: MTLBuffer?
 
     public func first(_ count: Int) -> Triangles {
         precondition((1...(indexCount / 3)).contains(count))
-        return Triangles(buffer: buffer, indexCount: 3 * count, vertexCount: vertexCount)
+        return Triangles(
+            buffer: buffer, indexCount: 3 * count, vertexCount: vertexCount, neighbors: neighbors)
     }
 }
 

@@ -332,17 +332,14 @@ inline uint decodeTransmissionIndex(float3 code) {
 }
 
 template <typename Raster, typename Tint>
-inline typename Raster::Output rasterSurface(MeshVarying<Tint> v, constant Draw& d, constant uint& transmissionIndex,
-                             texture2d<half> map, texture2d<half> paint, texture2d<half> slopes,
-                             texture2d<half> normalMap, texture2d<half> surfaceMap, bool front) {
-    Varying point = {v.clip, v.world, v.normal, v.tint.rgb, v.uv, v.tangent};
-    Surface s = evaluateSurface(point, d.color, d.params, d.maps, map, paint, slopes, normalMap, surfaceMap, front);
+inline typename Raster::Output recordedSurface(Surface s, Tint tint, constant Draw& d,
+                                               constant uint& transmissionIndex) {
     half skyVisibility = -1.h;
     if constexpr (is_same<Tint, float4>::value) {
         if (Raster::features() & skylightFieldFeature)
-            skyVisibility = half(saturate(v.tint.a));
+            skyVisibility = half(saturate(tint.a));
         else
-            s.effects.x = half(float(s.effects.x) * saturate(v.tint.a));
+            s.effects.x = half(float(s.effects.x) * saturate(tint.a));
     }
     if (Raster::features() & filteredReflectionsFeature)
         s.normal.w = roughnessCoveringNormals(s.normal.w, s.normal.xyz);
@@ -359,6 +356,15 @@ inline typename Raster::Output rasterSurface(MeshVarying<Tint> v, constant Draw&
         return s;
     else
         return {s, skyVisibility};
+}
+
+template <typename Raster, typename Tint>
+inline typename Raster::Output rasterSurface(MeshVarying<Tint> v, constant Draw& d, constant uint& transmissionIndex,
+                             texture2d<half> map, texture2d<half> paint, texture2d<half> slopes,
+                             texture2d<half> normalMap, texture2d<half> surfaceMap, bool front) {
+    Varying point = {v.clip, v.world, v.normal, v.tint.rgb, v.uv, v.tangent};
+    Surface s = evaluateSurface(point, d.color, d.params, d.maps, map, paint, slopes, normalMap, surfaceMap, front);
+    return recordedSurface<Raster>(s, v.tint, d, transmissionIndex);
 }
 
 template <typename Raster, typename Tint = float3>

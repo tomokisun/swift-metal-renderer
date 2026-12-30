@@ -288,6 +288,7 @@ struct RasterFeatures: OptionSet, Hashable {
     static let skylightField = Self(rawValue: 1 << 9)
     static let fur = Self(rawValue: 1 << 10)
     static let gatheredHalo = Self(rawValue: 1 << 11)
+    static let coarseOcclusion = Self(rawValue: 1 << 12)
 
     init(rawValue: UInt32) { self.rawValue = rawValue }
 
@@ -428,6 +429,10 @@ struct Pipelines {
             try specialized.pipeline(
                 "fullscreen", "specializedLightingFragment", features, colors: [.rgba16Float])
         }
+    }
+
+    func occlusion(_ features: RasterFeatures) throws -> MTLRenderPipelineState {
+        try specialized.pipeline("fullscreen", "occlusionFragment", features, colors: [.rg16Float])
     }
 
     func display(_ features: RasterFeatures) throws -> MTLRenderPipelineState {

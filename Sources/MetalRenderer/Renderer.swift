@@ -17,6 +17,7 @@ public final class Renderer {
     public var shortcuts: RenderShortcuts = []
     var diffusionPyramid: MTLTexture?
     var halo: MTLTexture?
+    private var openness: MTLTexture?
 
     let queue: MTLCommandQueue
     let pipelines: Pipelines
@@ -261,6 +262,7 @@ public final class Renderer {
             features.insert(.gatheredHalo)
         }
         let bodies = scene.occluders.filter { !$0.capsules.isEmpty }
+        if shortcuts.contains(.coarseOcclusion), mode == .shaded { features.insert(.coarseOcclusion) }
         let furs = FurRack(scene)
         var transmissions = [TransmissionRecord]()
         func drawModels(_ encoder: MTLRenderCommandEncoder, shadows: Bool) throws {
@@ -355,6 +357,16 @@ public final class Renderer {
             encoder.setFragmentBuffer(cloudField.network, offset: 0, index: 1)
             fullscreen(encoder, [shape, noise.volume, t.depth, skyTexture, probes])
         }
+        if features.contains(.coarseOcclusion) {
+            if openness?.width != (w + 1) / 2 || openness?.height != (h + 1) / 2 {
+                openness = try device.texture("Coarse occlusion", .rg16Float, (w + 1) / 2, (h + 1) / 2)
+            }
+            let coarse = try pass(
+                "Coarse occlusion",
+                pipelines.occlusion(features.intersection([.parallelProjection, .filteredReflections])),
+                colors: [openness!])
+            fullscreen(coarse, [t.normal, t.depth])
+        }
         let transmissionBuffer =
             transmissions.isEmpty ? nil : try device.buffer(of: transmissions, label: "Thin materials")
         let lighting = try pass(
@@ -363,6 +375,7 @@ public final class Renderer {
             lighting.setFragmentBuffer(transmissionBuffer, offset: 0, index: 13)
         }
         if !bodies.isEmpty { bind(bodies, to: lighting) }
+        if features.contains(.coarseOcclusion) { lighting.setFragmentTexture(openness, index: 21) }
         if features.contains(.fur) { furs.bind(to: lighting, index: 17) }
         if let baked = scene.bakedLight {
             baked.record.withUnsafeBytes { lighting.setFragmentBytes($0.baseAddress!, length: $0.count, index: 9) }

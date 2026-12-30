@@ -108,6 +108,36 @@ inline float ambientOcclusion(float2 uv, float3 p, float3 n, float z, constant F
     return clamp(1.f - occlusion * (2.45f / float(count)), 0.17f, 1.f);
 }
 
+template <typename Raster>
+fragment float2 occlusionFragment(Screen in [[stage_in]], constant Frame& f [[buffer(0)]],
+                                  texture2d<half> normals [[texture(0)]], depth2d<float> depth [[texture(1)]]) {
+    uint2 at = min(uint2(in.position.xy) * 2u, uint2(depth.get_width(), depth.get_height()) - 1u);
+    float raw = depth.read(at);
+    if (raw == 0.f) return float2(1.f, 0.f);
+    bool isParallel = Raster::features() & parallelProjectionFeature;
+    float2 uv = (float2(at) + 0.5f) * float2(f.right.w, f.up.w);
+    float3 v = isParallel ? f.forward.xyz : viewRay(uv, f);
+    float z = isParallel ? parallelDepth(raw, f) : viewDepth(raw, f);
+    float3 relative = isParallel ? parallelOffset(uv, raw, f) : v * z, n = safeNormalize(float3(normals.read(at).xyz));
+    if (Raster::features() & filteredReflectionsFeature) n = normalize(n - normalize(v) * max(0.f, 0.02f + dot(n, normalize(v))));
+    return float2(ambientOcclusion(uv, relative, n, z, f, depth, Raster::features()), z);
+}
+
+using OcclusionFragment = decltype(occlusionFragment<PlainRaster>);
+template [[host_name("occlusionFragment")]] fragment OcclusionFragment occlusionFragment<SpecializedRaster>;
+
+inline float coarseOcclusion(float2 uv, float z, constant Frame& f, texture2d<float> coarse, uint features) {
+    float2 place = (uv / float2(f.right.w, f.up.w) - 0.5f) * 0.5f, cell = floor(place), share = place - cell;
+    float2 middle = (cell + 1.f) / float2(coarse.get_width(), coarse.get_height());
+    float4 open = coarse.gather(pointEdge, middle, int2(0), component::x);
+    float4 depths = coarse.gather(pointEdge, middle, int2(0), component::y);
+    float4 weights = float4(1.f - share.x, share.x, share.x, 1.f - share.x) *
+                     float4(share.y, share.y, 1.f - share.y, 1.f - share.y);
+    float reach = 0.028f * ((features & parallelProjectionFeature) ? 1.f : z) * length(f.up.xyz);
+    weights = (weights + 1.e-3f) * (saturate(1.f - abs(depths - z) / reach) + 1.e-3f);
+    return dot(open, weights) / dot(weights, 1.f);
+}
+
 struct TransmissionRecord {
     float4 optics, transmission;
 };
@@ -303,7 +333,8 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
                                 constant float4* upper [[buffer(16)]], texture2d<float> ground [[texture(17)]],
                                 texture3d<half> skyField [[texture(18)]], texture3d<half> sunField [[texture(19)]],
                                 texture2d<half> skyVisibility [[texture(20)]],
-                                constant Fur* furs [[buffer(17)]]) {
+                                constant Fur* furs [[buffer(17)]],
+                                texture2d<float> coarseOpenness [[texture(21)]]) {
     float2 uv = in.uv;
     bool isParallel = Raster::features() & parallelProjectionFeature;
     float3 v = isParallel ? f.forward.xyz : viewRay(uv, f);
@@ -361,7 +392,9 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
         shadow *= cloudShadow(p, f, probes);
         if (Raster::features() & plateFeature) shadow *= gateOpening(p, plate, plateGate);
         float materialAO = saturate(2.f * length(surface.xyz) - 1.f);
-        float ao = materialAO * ambientOcclusion(uv, relative, n, z, f, depth, Raster::features());
+        float ao = materialAO * ((Raster::features() & coarseOcclusionFeature) && !isFurred
+                                     ? coarseOcclusion(uv, z, f, coarseOpenness, Raster::features())
+                                     : ambientOcclusion(uv, relative, n, z, f, depth, Raster::features()));
         if (Raster::features() & occludersFeature) {
             float open = openness(p, n, f, sh, bodies, capsules, bodyCount, Raster::features());
             if (Raster::features() & shadedLampsFeature)

@@ -380,18 +380,21 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
         col = mix(col, airlight(ray, haze, f), haze);
     }
     if (Raster::features() & plateFeature) {
-        float2 at = plateUV(v, plate);
+        PlateProjection projection = projectToPlate(v, f, plate);
+        float2 at = projection.uv;
         float4 room = float4(plateRoom.sample(linearEdge, at));
         float q = plateNearness.sample(linearEdge, at).r;
         float reach = plate.forwardAndReach.w;
-        if (raw == 0.f || (room.a > 0.f && q > reach / z)) {
+        float objectPlateDepth = z * projection.depthScale;
+        if (raw == 0.f || (room.a > 0.f && q > reach / objectPlateDepth)) {
             float3 sunlit = float3(plateSun.sample(linearEdge, at).rgb);
             float3 background;
             if (q <= plate.swayNearness) {
                 background = swayingRadiance(room.rgb + sunlit, at, f.camera.w, plate.swayNearness, plateRoom,
                                               plateSun, plateNearness, plateShade);
             } else {
-                float3 p = f.camera.xyz + v * (reach / q);
+                float receiverViewDepth = reach / (q * projection.depthScale);
+                float3 p = f.camera.xyz + v * receiverViewDepth;
                 float kept = 1.f;
                 if (plate.usesBodies) {
                     if (Raster::features() & occludersFeature) {

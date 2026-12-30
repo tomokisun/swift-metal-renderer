@@ -9,11 +9,18 @@ struct Plate {
     float4 headStart, headEnd, neckStart, neckEnd;
 };
 
-inline float2 plateUV(float3 v, constant Plate& plate) {
+struct PlateProjection {
+    float2 uv;
+    float depthScale;
+};
+
+inline PlateProjection projectToPlate(float3 v, constant Frame& f, constant Plate& plate) {
     float ahead = max(dot(v, plate.forwardAndReach.xyz), 1.e-6f);
     float x = dot(v, plate.rightAndHalfWidth.xyz) / (ahead * plate.rightAndHalfWidth.w);
     float y = dot(v, plate.upAndHalfHeight.xyz) / (ahead * plate.upAndHalfHeight.w);
-    return float2(0.5f + 0.5f * x, 0.5f - 0.5f * y);
+    float3 forwardDelta = f.forward.xyz - plate.forwardAndReach.xyz;
+    float depthScale = dot(forwardDelta, forwardDelta) <= 1.e-12f ? 1.f : ahead;
+    return {float2(0.5f + 0.5f * x, 0.5f - 0.5f * y), depthScale};
 }
 
 inline float gateOpening(float3 p, constant Plate& plate, texture2d<half> gate) {

@@ -201,6 +201,66 @@ struct PlateTests {
         try expectLight(image(scene(plate, models: [far])), .init(repeating: 0.125))
     }
 
+    private func view(yaw: Int, pitch: Int, fieldOfView: Int) -> Camera {
+        let horizontal = Float(yaw) * .pi / 180, vertical = Float(pitch) * .pi / 180
+        let direction = SIMD3(sin(horizontal) * cos(vertical), sin(vertical), -cos(horizontal) * cos(vertical))
+        return Camera(
+            position: camera.position, target: camera.position + direction, fieldOfView: Float(fieldOfView))
+    }
+
+    @Test(
+        "カメラを振っても4mの板は中央と四隅で3.8mの面を隠さず4.2mの面を隠す",
+        arguments: [(0, 0, 25), (25, 0, 25), (0, 15, 25), (25, 0, 39), (0, 15, 50), (25, 15, 25)])
+    func occlusionUsesPlateDepth(yaw: Int, pitch: Int, fieldOfView: Int) throws {
+        let view = view(yaw: yaw, pitch: pitch, fieldOfView: fieldOfView)
+        let opaque = try plate(coverage: 1)
+        var near = try surface(at: camera.position.z - 3.8)
+        var far = try surface(at: camera.position.z - 4.2)
+        near.material.emission = [0.75, 0, 0]
+        far.material.emission = near.material.emission
+        let foreground = try image(scene(plate(coverage: 0), models: [far]), from: view)
+        let background = try image(scene(opaque), from: view)
+        let visible = try image(scene(opaque, models: [near]), from: view)
+        let hidden = try image(scene(opaque, models: [far]), from: view)
+        let middle = Self.side / 2, last = Self.side - 1
+        for (x, y) in [(middle, middle), (0, 0), (last, 0), (0, last), (last, last)] {
+            let i = y * Self.side + x
+            #expect(foreground[i] != background[i], "点 (\(x), \(y))")
+            #expect(visible[i] == foreground[i], "3.8m (\(x), \(y))")
+            #expect(hidden[i] == background[i], "4.2m (\(x), \(y))")
+        }
+    }
+
+    @Test("板の前方から注視点を作り直しても同じ深度の面の見え方が変わらない")
+    func rebuildingTheTargetPreservesAlignedDepth() throws {
+        var view = view(yaw: 25, pitch: 0, fieldOfView: 55)
+        var plate = try plate(coverage: 1)
+        plate.lens = Plate.Lens(
+            eye: view.position, right: view.right, up: view.up, forward: view.forward,
+            projection: .flat(halfWidth: 1, halfHeight: 1))
+        view.target = view.position + plate.lens.forward * 10
+        var model = try surface()
+        let rotation = simd_quatf(from: camera.forward, to: view.forward)
+        model.transform = Instance(position: view.position + view.forward * 4, rotation: rotation)
+        let reconstructed = try image(scene(plate, models: [model]), from: view)
+        plate.lens.forward = view.forward
+        let aligned = try image(scene(plate, models: [model]), from: view)
+        #expect(zip(reconstructed, aligned).count { $0 != $1 } == 0)
+    }
+
+    @Test("カメラを振っても板の同じ位置に日陰が落ちる")
+    func shadowReceiverUsesPlateDepth() throws {
+        let view = view(yaw: 25, pitch: 0, fieldOfView: 25)
+        let receiver = SIMD3<Float>(4 * tan(25 * .pi / 180), 0, 0)
+        var scene = try scene(plate(sunlight: 0.25))
+        try expectLight(image(scene, from: view), .init(repeating: 0.75))
+        let caster = Instance(position: receiver + scene.sun.direction)
+        var blocker = try renderer.makeModel(mesh: .box(size: .init(repeating: 0.2)), instances: [caster])
+        blocker.isVisible = false
+        scene.models = [blocker]
+        try expectLight(image(scene, from: view), .init(repeating: 0.5))
+    }
+
     @Test("休め方で焼いた影の3つの形の間を移る")
     func interpolatesAllThreeStances() throws {
         var plate = try plate(shade: [0.25, 0.5, 1])

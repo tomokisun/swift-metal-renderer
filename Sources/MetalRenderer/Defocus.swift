@@ -4,8 +4,10 @@ import simd
 struct DefocusUniforms {
     let inverseDistance, pixelsPerInverseMeter, largestRadius: Float
     let taps: UInt32
+    let tapsPerArea: Float
 
-    init(_ focus: Focus, camera: Camera, height: Int, quality: RenderQuality) {
+    init(_ focus: Focus, camera: Camera, height: Int, quality: RenderQuality, isSized: Bool) {
+        tapsPerArea = isSized ? 4 : 0
         inverseDistance = 1 / focus.distance
         pixelsPerInverseMeter = focus.apertureRadius * Float(height) / (2 * camera.verticalSlope)
         largestRadius = Float(height) * 0.018

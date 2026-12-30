@@ -1,6 +1,11 @@
 struct Defocus {
     float inverseDistance, pixelsPerInverseMeter, largestRadius;
     uint taps;
+    float tapsPerArea;
+
+    uint tapsWithin(float radius) constant {
+        return tapsPerArea > 0.f ? min(taps, uint(square(radius) * tapsPerArea) + 7u) : taps;
+    }
 };
 
 constant uint defocusTile = 16u;
@@ -64,14 +69,15 @@ fragment half4 defocusFragment(Screen in [[stage_in]], constant Defocus& lens [[
     bool isNear = center.a < -0.5f;
     if (reach < 0.5f) return half4(half3(blurredNeighbors(center.rgb, in.uv, pixel, source)), 0.h);
     float4 back = float4(center.rgb, 1.f) * (isNear ? 1.e-3f : 1.f), front = 0.f;
-    for (uint i = 0; i < lens.taps; ++i) {
-        float share = (float(i) + 0.5f) / float(lens.taps), away = reach * sqrt(share), angle = float(i) * 2.39996f;
+    uint taps = lens.tapsWithin(reach);
+    for (uint i = 0; i < taps; ++i) {
+        float share = (float(i) + 0.5f) / float(taps), away = reach * sqrt(share), angle = float(i) * 2.39996f;
         float4 tap = float4(source.sample(pointEdge, in.uv + float2(cos(angle), sin(angle)) * away * pixel));
         float spread = saturate(min(tap.a, center.a) - away + 1.f) * saturate(2.f * tap.a - 0.5f);
         back += float4(tap.rgb, 1.f) * (isNear ? saturate(tap.a - center.a - 0.5f) : spread);
         front += float4(tap.rgb, 1.f) * saturate(-tap.a - away + 1.f) / max(1.f, square(tap.a));
     }
-    float cover = saturate(front.w * square(reach) / float(lens.taps));
+    float cover = saturate(front.w * square(reach) / float(taps));
     float3 color = mix(back.rgb / back.w, front.rgb / max(front.w, 1.e-4f), cover);
     return half4(half3(color), half(cover));
 }

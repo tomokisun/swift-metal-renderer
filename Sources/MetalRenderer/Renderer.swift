@@ -454,7 +454,8 @@ public final class Renderer {
         let finish = features.intersection(fringed ? [.fur, .parallelProjection, .gatheredHalo] : .gatheredHalo)
         let edges = fringed ? [t.albedo, t.normal, t.effects] : []
         if mode == .shaded, let focus = scene.focus {
-            var lens = DefocusUniforms(focus, camera: camera, height: h, quality: quality)
+            var lens = DefocusUniforms(
+                focus, camera: camera, height: h, quality: quality, isSized: shortcuts.contains(.sizedDefocus))
             let blurred = try lensDefocus.blur(
                 t.hdr, depth: t.depth, through: &lens, pipelines: pipelines, in: command
             ) { try pass($0, $1, colors: [$2]) }

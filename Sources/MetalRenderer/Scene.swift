@@ -285,6 +285,8 @@ public struct Model {
     public var transform = Instance()
     /// Whether this model casts shadows onto the scene.
     public var castsShadow = true
+    /// Whether the camera sees this model. A hidden model still casts its shadow.
+    public var isVisible = true
     /// Whether to draw back faces as well as front faces.
     public var isDoubleSided = false
     public var revision = 0

@@ -63,6 +63,20 @@ struct DeformableModelTests {
         #expect(try after == pixels([floor, renderer.makeModel(mesh: end)]))
     }
 
+    @Test func leadingTrianglesDrawPartOfABatch() throws {
+        let renderer = try Renderer(quality: .fast), camera = Camera(position: [0, 0, 4], target: .zero)
+        let mesh = Mesh.box(), vertices = try buffer(mesh.vertices)
+        func frame(_ triangles: Triangles) throws -> Data {
+            let model = try renderer.loader.makeDeformableModel(vertices: vertices, triangles: triangles)
+            let image = try renderer.snapshot(Scene(models: [model]), camera: camera, width: 120, height: 80)
+            return try #require(image.dataProvider?.data) as Data
+        }
+        let whole = try renderer.loader.makeTriangles(mesh.indices)
+        let part = try renderer.loader.makeTriangles(Array(mesh.indices.prefix(18)))
+        #expect(try frame(whole.first(6)) == frame(part))
+        #expect(try frame(whole.first(mesh.indices.count / 3)) == frame(whole))
+    }
+
     @Test func rejectsVerticesThatDoNotCoverTheTriangles() throws {
         let mesh = Mesh.box()
         let triangles = try renderer.loader.makeTriangles(mesh.indices)

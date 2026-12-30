@@ -99,7 +99,7 @@ struct TraceGeometry {
                 descriptor.transformationMatrix = MTLPackedFloat4x3(
                     columns: (packed(linear[0]), packed(linear[1]), packed(linear[2]), packed(p)))
                 descriptor.options = [.disableTriangleCulling, .opaque]
-                descriptor.mask = model.castsShadow ? 3 : 1
+                descriptor.mask = (model.isVisible ? 1 : 0) | (model.castsShadow ? 2 : 0)
                 descriptor.accelerationStructureIndex = meshIndex
                 descriptors.append(descriptor)
                 let tint = child.tint * model.transform.tint
@@ -189,6 +189,7 @@ extension PathTracer {
         else { throw RenderError.invalidTrace }
         for (a, b) in zip(scene.models, self.scene.models) {
             guard a.vertices === b.vertices, a.instances === b.instances, a.castsShadow == b.castsShadow,
+                a.isVisible == b.isVisible,
                 a.material.refractionIndex == b.material.refractionIndex,
                 a.material.texture === b.material.texture,
                 a.material.normalMap === b.material.normalMap,

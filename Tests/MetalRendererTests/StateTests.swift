@@ -35,6 +35,27 @@ struct StateTests {
         #expect(initial.elementsEqual(off) == false)
     }
 
+    @Test func aHiddenModelLeavesOnlyItsShadow() throws {
+        let renderer = try Renderer(quality: .fast), camera = Camera(position: [0, 6, 4], target: .zero)
+        let floor = try renderer.makeModel(
+            mesh: .heightField(size: [12, 12], columns: 2, rows: 2) { _, _ in 0 })
+        var block = try renderer.makeModel(mesh: .box())
+        block.transform.position = [0, 0.5, 0]
+        func frame(_ models: [Model], as mode: RenderMode) throws -> Data {
+            renderer.mode = mode
+            let scene = Scene(models: models, sun: Sun(azimuth: 60, elevation: 34, shadowRadius: 6))
+            let image = try renderer.snapshot(scene, camera: camera, width: 200, height: 100)
+            return try #require(image.dataProvider?.data) as Data
+        }
+        var hidden = block
+        hidden.isVisible = false
+        #expect(try frame([floor, hidden], as: .normals) == frame([floor], as: .normals))
+        #expect(try frame([floor, block], as: .normals) != frame([floor], as: .normals))
+        #expect(try frame([floor, hidden], as: .shadows) != frame([floor], as: .shadows))
+        hidden.castsShadow = false
+        #expect(try frame([floor, hidden], as: .shaded) == frame([floor], as: .shaded))
+    }
+
     @Test func replayRestoresExactRigidBodyPose() throws {
         let r = try Renderer(quality: .fast)
         var world = try Landscape.impact.makeWorld(using: r.loader, quality: .fast)

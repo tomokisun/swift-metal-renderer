@@ -243,7 +243,7 @@ public final class Renderer {
                 if mode == .wireframe { encoder.setTriangleFillMode(.lines) }
             }
             var pipeline = shadows ? pipelines.shadow : pipelines.geometry
-            for model in scene.models where !shadows || model.castsShadow {
+            for model in scene.models where shadows ? model.castsShadow : model.isVisible {
                 let required = try pipelines.pipeline(for: model, shadows: shadows, features: features)
                 if required !== pipeline {
                     encoder.setRenderPipelineState(required)
@@ -421,6 +421,11 @@ public struct Triangles {
     let buffer: MTLBuffer
     let indexCount: Int
     let vertexCount: Int
+
+    public func first(_ count: Int) -> Triangles {
+        precondition((1...(indexCount / 3)).contains(count))
+        return Triangles(buffer: buffer, indexCount: 3 * count, vertexCount: vertexCount)
+    }
 }
 
 extension Vertex {

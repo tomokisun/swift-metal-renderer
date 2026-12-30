@@ -39,6 +39,11 @@ final class TracePipelines {
 
     private let library: MTLLibrary
     private var kernels = [UInt32: MTLComputePipelineState]()
+    private static let transmission: UInt32 = 1 << 21
+
+    static func progressiveFeatures(_ scene: Scene) -> UInt32 {
+        scene.models.contains { $0.material.usesTransmission } ? .max : ~transmission
+    }
 
     // Narrow the large live kernel to only the scattering and geometry paths
     // in the current scene. Re-evaluate the mask on material or weather changes.
@@ -47,6 +52,7 @@ final class TracePipelines {
         for model in scene.models {
             mask |= 1 << model.material.surface.rawValue
             if model.material.refractionIndex != nil { mask |= 1 << 16 }
+            if model.material.usesTransmission { mask |= transmission }
         }
         if scene.clouds != nil { mask |= 1 << 17 }
         if scene.ocean != nil { mask |= 1 << 18 }
@@ -154,6 +160,7 @@ public final class PathTracer {
     /// The elapsed GPU time of the last synchronous refinement in seconds.
     public private(set) var lastGPUTime: Double = 0
     private let settings: TraceSettings
+    private let progressiveFeatures: UInt32
     let renderer: Renderer
     let geometry: TraceGeometry
     let pipelines: TracePipelines
@@ -173,6 +180,7 @@ public final class PathTracer {
         self.renderer = renderer
         self.scene = scene
         self.settings = settings
+        progressiveFeatures = TracePipelines.progressiveFeatures(scene)
         self.time = time
         self.width = width
         self.height = height
@@ -258,9 +266,9 @@ public final class PathTracer {
 
     func trace(
         _ command: MTLCommandBuffer, index: Int, layer: CloudLayer?,
-        features: UInt32 = .max
+        features: UInt32? = nil
     ) throws {
-        let integrator = try pipelines.integrator(features: features)
+        let integrator = try pipelines.integrator(features: features ?? progressiveFeatures)
         try renderer.sky.update(frame, pipeline: renderer.pipelines.sky, in: command)
         let (shape, probes) = try renderer.cloudField.textures(
             for: layer, frame: frame, renderer: renderer, in: command)
@@ -387,12 +395,15 @@ public final class PathTracer {
         if !sample.scene.lights.isEmpty || !sample.scene.areaLights.isEmpty {
             lights = try Self.lightBuffer(sample.scene, device: renderer.device)
         }
+        let features = TracePipelines.progressiveFeatures(sample.scene)
         var remaining = paths
         while remaining > 0 {
             let command = try commandBuffer()
             if remaining == paths { try updateTransforms(command, scene: sample.scene) }
             let count = min(remaining, width * height > 2_000_000 ? 1 : 4)
-            for i in 0..<count { try trace(command, index: samples + i, layer: sample.scene.clouds) }
+            for i in 0..<count {
+                try trace(command, index: samples + i, layer: sample.scene.clouds, features: features)
+            }
             command.commit()
             lastCommand = command
             try wait()

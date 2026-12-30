@@ -10,7 +10,7 @@ struct TraceObject {
     const device Vertex* vertices;
     const device uint* indices;
     texture2d<half> paint, normalMap, surfaceMap;
-    ulong reserved;
+    float translucency;
     float3x3 normal;
     float4 color, params, emission, optics, maps;
 };
@@ -117,18 +117,48 @@ inline float intersectPanel(TraceLight light, ray r, float limit) {
     return t;
 }
 
+inline bool receivesLight(float3 n, float3 face, float3 l, Transmission thin) {
+    return (dot(n, l) > 0.f && dot(face, l) > 0.f) || thin.receives(n, l);
+}
+
+inline Response directResponse(BSDF m, float3 n, float3 view, float3 l, Transmission thin) {
+    if (thin.receives(n, l)) return {thin.light(m.color, view, l) / pi, 0.f};
+    return evaluateBSDF(m, n, view, l);
+}
+
+inline float3 backIrradiance(instance_acceleration_structure scene, float3 p, float3 n, float3 face,
+                              constant Frame& f, texture2d<half> skyMap, const device float2* distribution,
+                              float2 xi, float4 panorama) {
+    float2 disk = diskSample(xi);
+    float cosine = sqrt(max(0.f, 1.f - dot(disk, disk)));
+    float3 l = tangentFrame(-n) * float3(disk, cosine);
+    float3 sky = 0.f;
+    if (visible(scene, p, face, l, 1.e8f)) {
+        sky = scatteredLight(l, f, skyMap);
+        if (pathUses(20) && f.environment.w > 1.5f)
+            sky *= powerWeight(cosine / pi, environmentPDF(l, f, distribution));
+    }
+    float pdf = -dot(n, panorama.xyz) / pi;
+    if (panorama.w > 0.f && pdf > 0.f && visible(scene, p, face, panorama.xyz, 1.e8f)) {
+        float mis = powerWeight(panorama.w, pdf);
+        sky += environmentRadiance(panorama.xyz, f, skyMap, 0.f) * (pdf * mis / panorama.w);
+    }
+    return sky;
+}
+
 inline float3 sampleLights(instance_acceleration_structure scene, const device TraceLight* lights,
                            constant Frame& f, constant TraceOptions& opt, float3 p, float3 n, float3 face,
-                           float3 view, BSDF m, thread Sequence& random, bool lastBounce, texture3d<half> probes) {
+                           float3 view, BSDF m, thread Sequence& random, bool lastBounce, texture3d<half> probes,
+                           Transmission thin = {float3(1.f), 0.f, true}) {
     float3 sum = 0.f;
     if (f.illumination.x > 0.f && f.sun.y > 0.f) {
         float3 s = f.sun.xyz;
         float2 disk = diskSample(random.next()) * tan(f.illumination.y);
         float3 dir = normalize(tangentFrame(s) * float3(disk, 1.f));
-        if (dot(n, dir) > 0.f && dot(face, dir) > 0.f && visible(scene, p, face, dir, 1.e9f)) {
-            float3 light = solarTint(f) * (1.42f + 0.45f * saturate(1.f - s.y)) * pi * f.illumination.x;
-            sum +=
-                (pathUses(17) ? cloudShadow(p, f, probes) : 1.f) * light * evaluateBSDF(m, n, view, dir).weighted;
+        if (receivesLight(n, face, dir, thin) && visible(scene, p, face, dir, 1.e9f)) {
+            float3 light = solarTint(f) * solarElevationFactor(s.y) * pi * f.illumination.x;
+            sum += (pathUses(17) ? cloudShadow(p, f, probes) : 1.f) * light *
+                   directResponse(m, n, view, dir, thin).weighted;
         }
     }
     if (!pathUses(19)) return sum;
@@ -146,11 +176,11 @@ inline float3 sampleLights(instance_acceleration_structure scene, const device T
         float d2 = dot(toLight, toLight);
         float distance = sqrt(max(d2, 1.e-12f));
         float3 l = toLight / distance;
-        if (dot(n, l) <= 0.f || dot(face, l) <= 0.f) continue;
+        if (!receivesLight(n, face, l, thin)) continue;
         if (area && source.power.w == 0.f && dot(l, panelNormal(source)) >= 0.f) continue;
         if (!area && distance >= source.center.w) continue;
         if (!visible(scene, p, face, l, distance)) continue;
-        Response bsdf = evaluateBSDF(m, n, view, l);
+        Response bsdf = directResponse(m, n, view, l, thin);
         float3 lighting = bsdf.weighted * source.power.rgb;
         if (area) {
             float density = panelPDF(source, omega, l, d2);
@@ -353,13 +383,15 @@ inline float3 traceRadiance(instance_acceleration_structure scene, const device 
             specular = true;
             continue;
         }
-        BSDF m = materialBSDF(base, float(surface.color.a), float(surface.normal.w), object.optics.x);
+        BSDF m = materialBSDF(base, float(surface.color.a), float(surface.normal.w), object.optics.w);
+        Transmission thin = {float3(1.f), 0.f, true};
+        if (pathUses(21)) thin = {object.optics.rgb, object.translucency, true};
         float3 view = -r.direction;
         bool last = bounce + 1 == opt.frame.w;
         bool skin = pathUses(8) && object.params.y == 8.f && bounce == 0;
         BSDF local = m;
         if (skin) local.color *= 0.27f;
-        float3 direct = sampleLights(scene, lights, f, opt, p, n, face, view, local, random, last, probes);
+        float3 direct = sampleLights(scene, lights, f, opt, p, n, face, view, local, random, last, probes, thin);
         if (skin) {
             // Normalized diffusion. Pick one RGB channel and one of two exponential
             // free paths; evaluate all channels with the mixture density. The
@@ -399,20 +431,25 @@ inline float3 traceRadiance(instance_acceleration_structure scene, const device 
         }
         // Thin leaves also transmit light when backlit; sample on the geometric
         // side of the sun so the surface does not shadow itself.
-        if ((pathUses(6) || pathUses(7)) && surface.color.a < 0.h && surface.color.a > -1.h && f.sun.y > 0.f &&
-            visible(scene, p, face, f.sun.xyz, 1.e9f)) {
-            float transmission = -float(surface.color.a) * (0.46f + 0.74f * pow5(saturate(dot(f.sun.xyz, -view))));
+        if ((pathUses(6) || pathUses(7)) && thin.amount == 0.f && surface.color.a < 0.h && surface.color.a > -1.h &&
+            f.sun.y > 0.f && visible(scene, p, face, f.sun.xyz, 1.e9f)) {
+            float transmission = transmissionWeight(-float(surface.color.a), f.sun.xyz, view);
             float3 irradiance = solarTint(f) * f.illumination.x * (1.42f + 0.45f * (1.f - f.sun.y));
-            direct += base * irradiance * transmission * cloudShadow(p, f, probes);
+            direct += base * irradiance * transmission * cloudShadow(p, f, probes) * thin.tint;
         }
+        float4 sample = 0.f;
         if (pathUses(20) && f.environment.w > 1.5f) {
-            float4 sample = sampleEnvironment(random.next(), f, distribution);
+            sample = sampleEnvironment(random.next(), f, distribution);
             if (sample.w > 0.f && dot(n, sample.xyz) > 0.f && dot(face, sample.xyz) > 0.f &&
                 visible(scene, p, face, sample.xyz, 1.e8f)) {
                 Response b = evaluateBSDF(m, n, view, sample.xyz);
                 float mis = last ? 1.f : powerWeight(sample.w, b.pdf);
                 direct += b.weighted * environmentRadiance(sample.xyz, f, skyMap, 0.f) * (mis / sample.w);
             }
+        }
+        if (pathUses(21) && thin.amount > 0.f) {
+            float3 back = backIrradiance(scene, p, n, face, f, skyMap, distribution, random.next(), sample);
+            direct += base * back * thin.amount * thin.tint;
         }
         if (pathUses(18) && inWater) {
             float h = max(0.f, f.water.x - p.y);

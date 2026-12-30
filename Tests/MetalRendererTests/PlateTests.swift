@@ -95,12 +95,15 @@ struct PlateTests {
         try strip([SIMD4<Float16>(SIMD4(color, alpha))], format: .rgba16Float)
     }
 
-    private func grid(left: Float = 0, right: Float = 0, alongX: Float = 0) throws -> Plate.LightGrid {
+    private func grid(
+        left: Float = 0, right: Float = 0, alongX: Float = 0, alongZ: Float = 0
+    ) throws -> Plate.LightGrid {
         var sh = [SIMD4<Float>](repeating: .zero, count: 9 * 8)
         for i in 0..<8 {
             let level = i.isMultiple(of: 2) ? left : right
             sh[i] = SIMD4(SIMD3(repeating: level / 0.2820947918), 0)
             sh[8 + i] = SIMD4(SIMD3(repeating: alongX / 0.488602512), 0)
+            sh[24 + i] = SIMD4(SIMD3(repeating: alongZ / 0.488602512), 0)
         }
         let coefficients = try renderer.device.buffer(of: sh, label: "Plate light")
         return try Plate.LightGrid(low: -.one, high: .one, counts: [2, 2, 2], coefficients: coefficients)
@@ -268,6 +271,35 @@ struct PlateTests {
         command.commit()
         #expect(RasterFeatures(scene, camera) == [.plate, .stillShadows])
         try expectLight(image(scene), .init(repeating: 0.375))
+    }
+
+    @Test func theGateScalesTintedBacklightAndVertexAlphaOnlyScalesGridLight() throws {
+        var model = try surface()
+        model.material.translucency = 0.75
+        model.material.transmittedTint = [1, 0.75, 0.25]
+        model.material.texture = try solid(.one)
+        model.material.alphaCutoff = 0.5
+        model.material.surfaceMap = try solid([0.5, 1, 0])
+        model.visibleBeyond = 1
+        model.vertexColors = try renderer.loader.makeVertexColors(
+            Array(repeating: [255, 255, 255, 128], count: 24), alpha: .skyVisibility)
+        var plate = try plate()
+        plate.lightGrid = try grid(left: 0.5, right: 0.5, alongZ: -0.25)
+        plate.gate = Plate.Gate(
+            center: .zero, right: [1, 0, 0], up: normalize([0, 1, 1]), halfWidth: 3,
+            opening: try strip([Float16(0.5)], format: .r16Float))
+        var scene = scene(plate, models: [model])
+        scene.sun.azimuth = 180
+        scene.sun.intensity = 0.5
+        let cosine: Float = sqrt(0.5)
+        let sunlight = SIMD3<Float>(1, 0.965, 0.885) * (0.5 * (1.42 + 0.45 * (1 - cosine)))
+        let direct = sunlight * model.material.transmittedTint * (0.75 * (0.46 + 0.74 * pow(cosine, 5)))
+        let front = SIMD3<Float>(repeating: 0.25)
+        let back = model.material.transmittedTint * (0.75 * 0.75)
+        let indirect = (front + back) * (0.5 * 128 / 255)
+        try expectLight(image(scene), indirect + direct * 0.5)
+        scene.plate?.gate = nil
+        try expectLight(image(scene), indirect + direct)
     }
 
     private func panorama(_ level: Float) throws -> EnvironmentMap {

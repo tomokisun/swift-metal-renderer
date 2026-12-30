@@ -1,12 +1,18 @@
+struct TraceDraw {
+    Draw draw;
+    float4 transmission;
+};
+
 // Refit only the instance level of the hierarchy. Local triangle buffers are
 // immutable. The previous transforms remain available for first-hit motion.
-kernel void animateInstances(constant Frame& f [[buffer(0)]], constant Draw& draw [[buffer(1)]],
+kernel void animateInstances(constant Frame& f [[buffer(0)]], constant TraceDraw& input [[buffer(1)]],
                              const device Instance* children [[buffer(2)]],
                              device MTLAccelerationStructureInstanceDescriptor* instances [[buffer(3)]],
                              device MTLAccelerationStructureInstanceDescriptor* previous [[buffer(4)]],
                              device TraceObject* objects [[buffer(5)]], constant uint2& range [[buffer(6)]],
                              uint id [[thread_position_in_grid]]) {
     if (id >= range.y) return;
+    constant Draw& draw = input.draw;
     uint i = range.x + id;
     Instance child = children[id];
     Instance parent = draw.transform;
@@ -30,7 +36,8 @@ kernel void animateInstances(constant Frame& f [[buffer(0)]], constant Draw& dra
     // normalizes the result, so the common scale can be omitted.
     objects[i].normal = float3x3(cross(m[1], m[2]), cross(m[2], m[0]), cross(m[0], m[1]));
     objects[i].emission.rgb = draw.optics.rgb;
-    objects[i].optics.x = draw.optics.w;
+    objects[i].optics = float4(input.transmission.rgb, draw.optics.w);
+    objects[i].translucency = input.transmission.w;
     objects[i].params = draw.params;
     objects[i].maps = draw.maps;
     objects[i].color = draw.color * float4(child.tint * parent.tint, 1.f);

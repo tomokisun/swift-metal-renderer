@@ -227,6 +227,8 @@ public struct Material {
     /// Dielectric specular strength. Zero selects a Lambertian diffuse lobe.
     public var specular: Float = 1
     public var alphaCutoff: Float?
+    public var translucency: Float = 0
+    public var transmittedTint: SIMD3<Float> = .one
 
     /// Creates an opaque material with optional procedural detail.
     public init(
@@ -244,6 +246,34 @@ public struct Material {
         self.surfaceMap = surfaceMap
         self.frequency = frequency
     }
+
+    public init(
+        _ surface: Surface = .standard, color: SIMD3<Float> = .one,
+        roughness: Float = 0.65, translucency: Float, transmittedTint: SIMD3<Float> = .one,
+        texture: MTLTexture? = nil, normalMap: MTLTexture? = nil,
+        surfaceMap: MTLTexture? = nil, frequency: Float = 1
+    ) {
+        self.init(
+            surface, color: color, roughness: roughness, texture: texture, normalMap: normalMap,
+            surfaceMap: surfaceMap, frequency: frequency)
+        self.translucency = translucency
+        self.transmittedTint = transmittedTint
+    }
+}
+
+extension Material {
+    var usesTransmission: Bool {
+        translucency > 0 || (transmittedTint != .one && (surface == .leaves || surface == .grass))
+    }
+
+    var hasValidTransmission: Bool {
+        guard (0...1).contains(translucency), length_squared(transmittedTint).isFinite,
+            transmittedTint.min() >= 0
+        else { return false }
+        return !usesTransmission || (metallic == 0 && surface != .skin && refractionIndex == nil)
+    }
+
+    var transmission: SIMD4<Float> { SIMD4(transmittedTint, translucency) }
 }
 
 /// A translation, rotation, and nonuniform scale with an optional color tint.
@@ -299,8 +329,14 @@ public struct Model {
 }
 
 public struct VertexColors {
+    public enum Alpha: Sendable {
+        case ignored
+        case skyVisibility
+    }
+
     let buffer: MTLBuffer
     let count: Int
+    public var alpha: Alpha = .ignored
 }
 
 public struct Capsule: Equatable, Sendable {

@@ -8,9 +8,19 @@ import simd
 struct TraceObject {
     let vertices, indices: UInt64
     let texture, normalMap, surfaceMap: MTLResourceID
-    let reserved: UInt64 = 0
+    let translucency: Float
     let normal: simd_float3x3
     let color, params, emission, optics, maps: V4
+}
+
+struct TraceDraw: Equatable {
+    let draw: DrawUniforms
+    let transmission: V4
+
+    init(_ model: Model) {
+        draw = DrawUniforms(model)
+        transmission = model.material.transmission
+    }
 }
 
 struct TraceGeometry {
@@ -108,10 +118,11 @@ struct TraceGeometry {
                         vertices: model.vertices.gpuAddress, indices: model.indices.gpuAddress,
                         texture: paint.gpuResourceID, normalMap: normalMap.gpuResourceID,
                         surfaceMap: surfaceMap.gpuResourceID,
+                        translucency: model.material.translucency,
                         normal: linear.inverse.transpose,
                         color: material.color * V4(tint, 1), params: material.params,
                         emission: V4(model.material.emission, model.material.refractionIndex ?? 0),
-                        optics: V4(model.material.specular, 0, 0, 0), maps: material.maps))
+                        optics: V4(model.material.transmittedTint, model.material.specular), maps: material.maps))
             }
         }
         encoder.endEncoding()
@@ -216,9 +227,9 @@ extension PathTracer {
         update.setBuffer(geometry.objects, offset: 0, index: 5)
         var offset = 0
         for model in scene.models {
-            var params = DrawUniforms(model)
+            var params = TraceDraw(model)
             var range = SIMD2<UInt32>(UInt32(offset), UInt32(model.instanceCount))
-            update.setBytes(&params, length: MemoryLayout<DrawUniforms>.stride, index: 1)
+            update.setBytes(&params, length: MemoryLayout<TraceDraw>.stride, index: 1)
             update.setBuffer(model.instances, offset: 0, index: 2)
             update.setBytes(&range, length: MemoryLayout<SIMD2<UInt32>>.stride, index: 6)
             update.dispatchThreads(

@@ -1,6 +1,6 @@
 import Foundation
 import Metal
-import MetalRenderer
+@testable import MetalRenderer
 import Testing
 import simd
 
@@ -98,10 +98,9 @@ struct StillShadowTests {
     @Test func aRedrawnShadowKeepsItsTexture() throws {
         let sun = Sun(azimuth: 90, elevation: 45)
         let old = try still([], halfSize: 8, sun: sun)
-        let bytes = renderer.device.currentAllocatedSize
         let fresh = try still([], halfSize: 9, sun: sun, reusing: old)
         #expect(fresh.area.halfSize == [9, 9])
-        #expect(renderer.device.currentAllocatedSize - bytes < 2048 * 2048 * 4)
+        #expect(fresh.depth === old.depth)
     }
 
     @Test func rejectsImpossibleShadowsAndRayTracing() throws {

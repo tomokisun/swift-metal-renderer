@@ -212,6 +212,15 @@ struct DrawUniforms: Equatable {
     }
 }
 
+struct TransmissionRecord {
+    let optics, transmission: V4
+
+    init(_ material: Material) {
+        optics = V4(material.emission, material.specular)
+        transmission = material.transmission
+    }
+}
+
 extension MTLDevice {
     func texture(
         _ name: String, _ format: MTLPixelFormat, _ width: Int, _ height: Int,
@@ -275,6 +284,7 @@ struct RasterFeatures: OptionSet, Hashable {
     static let parallelProjection = Self(rawValue: 1 << 5)
     static let plate = Self(rawValue: 1 << 6)
     static let stillShadows = Self(rawValue: 1 << 7)
+    static let transmission = Self(rawValue: 1 << 8)
 
     init(rawValue: UInt32) { self.rawValue = rawValue }
 
@@ -286,9 +296,18 @@ struct RasterFeatures: OptionSet, Hashable {
         if scene.sun.shadowBlur != nil { insert(.blurredShadows) }
         if scene.plate != nil { insert(.plate) }
         if !scene.sun.stillShadows.isEmpty { insert(.stillShadows) }
+        if scene.models.contains(where: { $0.isVisible && $0.material.usesTransmission }) {
+            insert(.transmission)
+        }
     }
 
     var geometry: Self { intersection(.filteredReflections) }
+
+    func geometry(for model: Model) -> Self {
+        var result = geometry
+        if model.material.usesTransmission { result.insert(.transmission) }
+        return result
+    }
 }
 
 final class SpecializedPipelines {
@@ -409,17 +428,27 @@ struct Pipelines {
     func pipeline(for model: Model, shadows: Bool, features: RasterFeatures) throws -> MTLRenderPipelineState {
         let isColored = model.vertexColors != nil, isCutout = model.material.alphaCutoff != nil
         let isTrimmed = model.visibleBeyond != nil && !shadows
-        guard shadows || (features.geometry.isEmpty && !isTrimmed) else {
+        let geometryFeatures = shadows ? [] : features.geometry(for: model)
+        let usesSkyVisibility = !shadows && model.vertexColors?.alpha == .skyVisibility
+        guard geometryFeatures.isEmpty && !isTrimmed && !usesSkyVisibility else {
             let vertex =
-                switch (isTrimmed, isColored) {
-                case (false, false): "meshVertex"
-                case (false, true): "coloredMeshVertex"
-                case (true, false): "trimmedMeshVertex"
-                case (true, true): "trimmedColoredMeshVertex"
+                switch (isTrimmed, model.vertexColors?.alpha) {
+                case (false, nil): "meshVertex"
+                case (false, .ignored): "coloredMeshVertex"
+                case (false, .skyVisibility): "skyMeshVertex"
+                case (true, nil): "trimmedMeshVertex"
+                case (true, .ignored): "trimmedColoredMeshVertex"
+                case (true, .skyVisibility): "trimmedSkyMeshVertex"
+                }
+            let fragment =
+                switch (isCutout, usesSkyVisibility) {
+                case (false, false): "specializedGeometryFragment"
+                case (true, false): "specializedCutoutFragment"
+                case (false, true): "skyGeometryFragment"
+                case (true, true): "skyCutoutFragment"
                 }
             return try specialized.pipeline(
-                vertex,
-                isCutout ? "specializedCutoutFragment" : "specializedGeometryFragment", features.geometry,
+                vertex, fragment, geometryFeatures,
                 colors: [.rgba16Float, .rgba16Float, .rgba16Float], depth: true)
         }
         return switch (shadows, isCutout, isColored) {

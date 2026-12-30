@@ -69,7 +69,8 @@ struct PlateLight {
     float3 diffuse, reflected;
 };
 
-inline PlateLight plateLight(float3 p, float3 n, float3 r, constant Plate& plate, constant float4* coefficients) {
+inline PlateLight plateLight(float3 p, float3 n, float3 r, constant Plate& plate, constant float4* coefficients,
+                             float3 transmission) {
     uint3 counts = plate.gridCounts;
     uint stride = counts.x * counts.y * counts.z;
     float3 cell = saturate((p - plate.gridLow) / plate.gridSpan) * float3(counts - 1u);
@@ -84,7 +85,9 @@ inline PlateLight plateLight(float3 p, float3 n, float3 r, constant Plate& plate
         for (uint band = 0; band < 9; ++band)
             sh[band] += coefficients[band * stride + index].rgb * (weight.x * weight.y * weight.z);
     }
-    return {gridIrradiance(n, sh), gridIrradiance(r, sh)};
+    float3 diffuse = gridIrradiance(n, sh);
+    if (any(transmission > 0.f)) diffuse += gridIrradiance(-n, sh) * transmission;
+    return {diffuse, gridIrradiance(r, sh)};
 }
 
 inline float reflectionScale(float3 local, float3 around) {

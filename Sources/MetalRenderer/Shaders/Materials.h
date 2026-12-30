@@ -33,7 +33,23 @@ vertex Varying meshVertex(constant Frame& f [[buffer(0)]], constant Draw& d [[bu
             d.transform.tint * inst.tint,        v.uv, float4(t, v.tangent.w)};
 }
 
-vertex Varying coloredMeshVertex(constant Frame& f [[buffer(0)]], constant Draw& d [[buffer(1)]],
+template <typename Tint> inline Tint vertexColor(uint packed) {
+    float4 color = unpack_unorm4x8_srgb_to_float(packed);
+    if constexpr (is_same<Tint, float4>::value)
+        return color;
+    else
+        return color.rgb;
+}
+
+template <typename Tint> inline Tint vertexTint(float3 tint, Tint color) {
+    if constexpr (is_same<Tint, float4>::value)
+        return float4(tint * color.rgb, color.a);
+    else
+        return tint * color;
+}
+
+template <typename Tint>
+vertex MeshVarying<Tint> coloredMeshVertex(constant Frame& f [[buffer(0)]], constant Draw& d [[buffer(1)]],
                                  const device Vertex* vertices [[buffer(2)]],
                                  const device Instance* instances [[buffer(3)]],
                                  const device uint* colors [[buffer(4)]], uint index [[vertex_id]],
@@ -45,22 +61,26 @@ vertex Varying coloredMeshVertex(constant Frame& f [[buffer(0)]], constant Draw&
     n = normalize(rotateBy(n / d.transform.scale, d.transform.rotation));
     float3 t = rotateBy(float3(v.tangent.xyz) * inst.scale, inst.rotation);
     t = rotateBy(t * d.transform.scale, d.transform.rotation);
-    float3 color = unpack_unorm4x8_srgb_to_float(colors[index]).rgb;
+    Tint color = vertexColor<Tint>(colors[index]);
     return {f.viewProjection * float4(pos, 1.f), pos,  n,
-            d.transform.tint * inst.tint * color, v.uv, float4(t, v.tangent.w)};
+            vertexTint(d.transform.tint * inst.tint, color), v.uv, float4(t, v.tangent.w)};
 }
 
-struct TrimmedVarying {
+template [[host_name("coloredMeshVertex")]] vertex decltype(coloredMeshVertex<float3>) coloredMeshVertex<float3>;
+template [[host_name("skyMeshVertex")]] vertex decltype(coloredMeshVertex<float4>) coloredMeshVertex<float4>;
+
+template <typename Tint> struct TrimmedVarying {
     float4 clip [[position]];
     float3 world;
     float3 normal;
-    float3 tint;
+    Tint tint;
     float2 uv;
     float4 tangent;
     float beyond [[clip_distance]][1];
 };
 
-inline TrimmedVarying trimmed(Vertex v, Instance inst, float3 color, float nearest, constant Draw& d,
+template <typename Tint>
+inline TrimmedVarying<Tint> trimmed(Vertex v, Instance inst, Tint color, float nearest, constant Draw& d,
                               constant Frame& f) {
     float3 pos = vertexPosition(v, inst, d, f);
     float3 n = rotateBy(v.normal / inst.scale, inst.rotation);
@@ -68,11 +88,11 @@ inline TrimmedVarying trimmed(Vertex v, Instance inst, float3 color, float neare
     float3 t = rotateBy(float3(v.tangent.xyz) * inst.scale, inst.rotation);
     t = rotateBy(t * d.transform.scale, d.transform.rotation);
     return {f.viewProjection * float4(pos, 1.f), pos,  n,
-            d.transform.tint * inst.tint * color, v.uv, float4(t, v.tangent.w),
+            vertexTint(d.transform.tint * inst.tint, color), v.uv, float4(t, v.tangent.w),
             {dot(pos - f.camera.xyz, f.forward.xyz) - nearest}};
 }
 
-vertex TrimmedVarying trimmedMeshVertex(constant Frame& f [[buffer(0)]], constant Draw& d [[buffer(1)]],
+vertex TrimmedVarying<float3> trimmedMeshVertex(constant Frame& f [[buffer(0)]], constant Draw& d [[buffer(1)]],
                                         const device Vertex* vertices [[buffer(2)]],
                                         const device Instance* instances [[buffer(3)]],
                                         constant float& nearest [[buffer(5)]], uint index [[vertex_id]],
@@ -80,15 +100,21 @@ vertex TrimmedVarying trimmedMeshVertex(constant Frame& f [[buffer(0)]], constan
     return trimmed(vertices[index], instances[instance], float3(1.f), nearest, d, f);
 }
 
-vertex TrimmedVarying trimmedColoredMeshVertex(constant Frame& f [[buffer(0)]], constant Draw& d [[buffer(1)]],
+template <typename Tint>
+vertex TrimmedVarying<Tint> trimmedColoredMeshVertex(constant Frame& f [[buffer(0)]], constant Draw& d [[buffer(1)]],
                                                const device Vertex* vertices [[buffer(2)]],
                                                const device Instance* instances [[buffer(3)]],
                                                const device uint* colors [[buffer(4)]],
                                                constant float& nearest [[buffer(5)]], uint index [[vertex_id]],
                                                uint instance [[instance_id]]) {
-    float3 color = unpack_unorm4x8_srgb_to_float(colors[index]).rgb;
+    Tint color = vertexColor<Tint>(colors[index]);
     return trimmed(vertices[index], instances[instance], color, nearest, d, f);
 }
+
+template [[host_name("trimmedColoredMeshVertex")]] vertex decltype(trimmedColoredMeshVertex<float3>)
+    trimmedColoredMeshVertex<float3>;
+template [[host_name("trimmedSkyMeshVertex")]] vertex decltype(trimmedColoredMeshVertex<float4>)
+    trimmedColoredMeshVertex<float4>;
 
 inline float3 perturb(float3 n, float2 slopes, float2 skew = float2(0.f)) {
     float3 grad = float3(slopes.x, dot(slopes, skew), slopes.y);
@@ -294,43 +320,69 @@ inline half roughnessCoveringNormals(half roughness, half3 normal) {
     return half(pow(square(square(float(roughness))) + spread, 0.25f));
 }
 
-template <typename Raster>
-fragment Surface geometryFragment(Varying v [[stage_in]], constant Draw& d [[buffer(1)]],
-                                  texture2d<half> map [[texture(0)]], texture2d<half> paint [[texture(1)]],
-                                  texture2d<half> slopes [[texture(2)]], texture2d<half> normalMap [[texture(3)]],
-                                  texture2d<half> surfaceMap [[texture(4)]], bool front [[front_facing]]) {
-    Surface s = evaluateSurface(v, d.color, d.params, d.maps, map, paint, slopes, normalMap, surfaceMap, front);
+constant half transmissionRecordTag = -3.h;
+
+inline half3 encodeTransmissionIndex(uint index) {
+    return half3(index & 2047u, (index >> 11) & 2047u, index >> 22);
+}
+
+inline uint decodeTransmissionIndex(float3 code) {
+    uint3 parts = uint3(code);
+    return parts.x | (parts.y << 11) | (parts.z << 22);
+}
+
+template <typename Raster, typename Tint>
+inline Surface rasterSurface(MeshVarying<Tint> v, constant Draw& d, constant uint& transmissionIndex,
+                             texture2d<half> map, texture2d<half> paint, texture2d<half> slopes,
+                             texture2d<half> normalMap, texture2d<half> surfaceMap, bool front) {
+    Varying point = {v.clip, v.world, v.normal, v.tint.rgb, v.uv, v.tangent};
+    Surface s = evaluateSurface(point, d.color, d.params, d.maps, map, paint, slopes, normalMap, surfaceMap, front);
+    if constexpr (is_same<Tint, float4>::value) s.effects.x = half(float(s.effects.x) * saturate(v.tint.a));
     if (Raster::features() & filteredReflectionsFeature)
         s.normal.w = roughnessCoveringNormals(s.normal.w, s.normal.xyz);
     // Encode AO in the length of the normal, preserving precision and a
     // nonzero direction even for fully occluded texels.
     s.normal.xyz *= 0.5h + 0.5h * s.effects.x;
-    s.effects = half4(d.optics);
+    if (Raster::features() & transmissionFeature) {
+        s.effects = half4(encodeTransmissionIndex(transmissionIndex), s.color.a);
+        s.color.a = transmissionRecordTag;
+    } else {
+        s.effects = half4(d.optics);
+    }
     return s;
+}
+
+template <typename Raster, typename Tint = float3>
+fragment Surface geometryFragment(MeshVarying<Tint> v [[stage_in]], constant Draw& d [[buffer(1)]],
+                                  constant uint& transmissionIndex [[buffer(3)]],
+                                  texture2d<half> map [[texture(0)]], texture2d<half> paint [[texture(1)]],
+                                  texture2d<half> slopes [[texture(2)]], texture2d<half> normalMap [[texture(3)]],
+                                  texture2d<half> surfaceMap [[texture(4)]], bool front [[front_facing]]) {
+    return rasterSurface<Raster>(v, d, transmissionIndex, map, paint, slopes, normalMap, surfaceMap, front);
 }
 
 using GeometryFragment = decltype(geometryFragment<PlainRaster>);
 template [[host_name("geometryFragment")]] fragment GeometryFragment geometryFragment<PlainRaster>;
 template [[host_name("specializedGeometryFragment")]] fragment GeometryFragment geometryFragment<SpecializedRaster>;
+template [[host_name("skyGeometryFragment")]] fragment decltype(geometryFragment<SpecializedRaster, float4>)
+    geometryFragment<SpecializedRaster, float4>;
 
-template <typename Raster>
-fragment Surface cutoutFragment(Varying v [[stage_in]], constant Draw& d [[buffer(1)]],
+template <typename Raster, typename Tint = float3>
+fragment Surface cutoutFragment(MeshVarying<Tint> v [[stage_in]], constant Draw& d [[buffer(1)]],
+                                constant uint& transmissionIndex [[buffer(3)]],
                                 constant float& cutoff [[buffer(2)]], texture2d<half> map [[texture(0)]],
                                 texture2d<half> paint [[texture(1)]], texture2d<half> slopes [[texture(2)]],
                                 texture2d<half> normalMap [[texture(3)]],
                                 texture2d<half> surfaceMap [[texture(4)]], bool front [[front_facing]]) {
     if (paint.sample(materialSampler, v.uv * d.maps.xy).a < cutoff) discard_fragment();
-    Surface s = evaluateSurface(v, d.color, d.params, d.maps, map, paint, slopes, normalMap, surfaceMap, front);
-    if (Raster::features() & filteredReflectionsFeature)
-        s.normal.w = roughnessCoveringNormals(s.normal.w, s.normal.xyz);
-    s.normal.xyz *= 0.5h + 0.5h * s.effects.x;
-    s.effects = half4(d.optics);
-    return s;
+    return rasterSurface<Raster>(v, d, transmissionIndex, map, paint, slopes, normalMap, surfaceMap, front);
 }
 
 using CutoutFragment = decltype(cutoutFragment<PlainRaster>);
 template [[host_name("cutoutFragment")]] fragment CutoutFragment cutoutFragment<PlainRaster>;
 template [[host_name("specializedCutoutFragment")]] fragment CutoutFragment cutoutFragment<SpecializedRaster>;
+template [[host_name("skyCutoutFragment")]] fragment decltype(cutoutFragment<SpecializedRaster, float4>)
+    cutoutFragment<SpecializedRaster, float4>;
 
 struct CutoutShadow {
     float4 clip [[position]];

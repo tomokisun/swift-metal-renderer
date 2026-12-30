@@ -35,14 +35,16 @@ struct Vertex {
     half4 tangent;
 };
 
-struct Varying {
+template <typename Tint> struct MeshVarying {
     float4 clip [[position]];
     float3 world;
     float3 normal;
-    float3 tint;
+    Tint tint;
     float2 uv;
     float4 tangent;
 };
+
+using Varying = MeshVarying<float3>;
 
 struct Surface {
     half4 color [[color(0)]]; // negative metal values encode translucency
@@ -71,6 +73,7 @@ constant uint shadedLampsFeature = 1u << 4;
 constant uint parallelProjectionFeature = 1u << 5;
 constant uint plateFeature = 1u << 6;
 constant uint stillShadowsFeature = 1u << 7;
+constant uint transmissionFeature = 1u << 8;
 
 struct PlainRaster {
     static uint features() {

@@ -108,6 +108,28 @@ inline float ambientOcclusion(float2 uv, float3 p, float3 n, float z, constant F
     return clamp(1.f - occlusion * (2.45f / float(count)), 0.17f, 1.f);
 }
 
+struct TransmissionRecord {
+    float4 optics, transmission;
+};
+
+inline float transmissionWeight(float amount, float3 l, float3 eye) {
+    return amount * (0.46f + 0.74f * pow5(saturate(dot(l, -eye))));
+}
+
+struct Transmission {
+    float3 tint;
+    float amount;
+    bool backOnly;
+
+    bool receives(float3 n, float3 l) const {
+        return amount > 0.f && (!backOnly || dot(n, l) < 0.f);
+    }
+
+    float3 light(float3 color, float3 eye, float3 l) const {
+        return color * transmissionWeight(amount, l, eye) * tint;
+    }
+};
+
 // Isotropic GGX with height-correlated Smith masking and Schlick Fresnel.
 inline float3 brdf(float3 n, float3 eye, float3 color, float metal, float rough, float3 l, float specular) {
     float3 h = safeNormalize(eye + l);
@@ -128,7 +150,7 @@ inline float3 brdf(float3 n, float3 eye, float3 color, float metal, float rough,
         return diffuse * (1.f - fresnel) * mix(float3(nl), factor, 0.75f) + pi * spec * nl;
     }
     float foliage = max(0.f, -metal);
-    float transmission = foliage * (0.46f + 0.74f * pow5(saturate(dot(l, -eye))));
+    float transmission = transmissionWeight(foliage, l, eye);
     return (diffuse * (1.f - fresnel) + pi * spec) * nl + diffuse * transmission;
 }
 
@@ -156,14 +178,18 @@ inline float3 glossyReflectance(float3 f0, float rough, float nv) {
     return f0 * (r.z - 1.04f * grazing) + max(0.f, r.w + 1.04f * grazing);
 }
 
+inline float solarElevationFactor(float height) {
+    return 1.42f + 0.45f * saturate(1.f - height);
+}
+
 inline float3 illuminate(float3 n, float3 eye, float3 color, float metal, float rough, float shadow, float ao,
                          float specular, constant Frame& f, texture2d<half> skyMap, constant float4* sh,
-                         uint features) {
+                         uint features, float3 transmission) {
     float3 l = f.sun.xyz;
     float nv = saturate(dot(n, eye));
     float3 f0 = mix(float3(0.04f * specular), color, saturate(metal));
     float3 diffuse = (1.f - saturate(metal)) * color;
-    float3 sunlight = f.illumination.x * solarTint(f) * (1.42f + 0.45f * saturate(1.f - l.y));
+    float3 sunlight = f.illumination.x * solarTint(f) * solarElevationFactor(l.y);
     float3 direct = brdf(n, eye, color, metal, rough, l, specular) * shadow * sunlight;
     // A four-direction hemisphere quadrature for broad diffuse sky lighting.
     float3 sky = scatteredLight(float3(0, 1, 0), f, skyMap) * 0.30f;
@@ -192,6 +218,12 @@ inline float3 illuminate(float3 n, float3 eye, float3 color, float metal, float 
         irradiance = f.environment.rgb;
         reflected = f0 * f.environment.rgb;
     }
+    if (any(transmission > 0.f)) {
+        float3 back = mix(ground, sky, saturate(0.51f - 0.49f * n.y));
+        if (f.environment.w > 1.5f) back = diffuseEnvironment(-n, f, sh);
+        else if (f.environment.w > 0.f) back = f.environment.rgb;
+        irradiance += back * transmission;
+    }
     float3 indirect = (diffuse * irradiance + reflected) * ao * smoothstep(-0.22f, 0.08f, l.y);
     return direct + indirect;
 }
@@ -199,11 +231,11 @@ inline float3 illuminate(float3 n, float3 eye, float3 color, float metal, float 
 inline float3 illuminateOnPlate(float3 p, float3 n, float3 eye, float3 color, float metal, float rough,
                                 float shadow, float ao, float specular, constant Frame& f, texture2d<half> around,
                                 constant float4* sh, constant Plate& plate, constant float4* coefficients,
-                                bool filtered) {
-    float3 sunlight = f.illumination.x * solarTint(f) * (1.42f + 0.45f * saturate(1.f - f.sun.y));
+                                bool filtered, float3 transmission) {
+    float3 sunlight = f.illumination.x * solarTint(f) * solarElevationFactor(f.sun.y);
     float3 direct = brdf(n, eye, color, metal, rough, f.sun.xyz, specular) * shadow * sunlight;
     float3 r = reflect(-eye, n);
-    PlateLight light = plateLight(p, n, r, plate, coefficients);
+    PlateLight light = plateLight(p, n, r, plate, coefficients, transmission);
     float3 reflection = light.reflected;
     if (f.environment.w > 1.5f) {
         float scale = reflectionScale(light.reflected, diffuseEnvironment(r, f, sh));
@@ -234,6 +266,7 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
                                 constant StillShadow* stills [[buffer(10)]],
                                 constant Plate& plate [[buffer(11)]],
                                 constant float4* gridCoefficients [[buffer(12)]],
+                                const device TransmissionRecord* transmissions [[buffer(13)]],
                                 texture2d<half> albedo [[texture(0)]], texture2d<half> normals [[texture(1)]],
                                 depth2d<float> depth [[texture(2)]], depth2d<float> shadowMap [[texture(3)]],
                                 texture2d<half> clouds [[texture(4)]], texture2d<half> map [[texture(5)]],
@@ -270,15 +303,24 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
         float4 a = float4(albedo.sample(pointEdge, uv));
         float4 fx = float4(effects.sample(pointEdge, uv));
         float4 surface = float4(normals.sample(pointEdge, uv));
+        Transmission thin = {float3(1.f), 0.f, false};
+        if ((Raster::features() & transmissionFeature) && a.w == transmissionRecordTag) {
+            TransmissionRecord record = transmissions[decodeTransmissionIndex(fx.rgb)];
+            bool backOnly = record.transmission.w > 0.f;
+            thin = {record.transmission.rgb, backOnly ? record.transmission.w : -fx.w, backOnly};
+            a.w = 0.f;
+            fx = float4(half4(record.optics));
+        }
         n = safeNormalize(surface.xyz);
         if (Raster::features() & filteredReflectionsFeature) n = facingViewer(n, ray);
+        float3 shadowNormal = thin.backOnly && dot(n, f.sun.xyz) < 0.f ? -n : n;
         shadow = Raster::features() & blurredShadowsFeature
-                     ? blurredVisibility(p, n, in.position.xy, f, shadowBlur, shadowMap)
-                     : visibility(p, n, f, shadowMap);
+                     ? blurredVisibility(p, shadowNormal, in.position.xy, f, shadowBlur, shadowMap)
+                     : visibility(p, shadowNormal, f, shadowMap);
         if (Raster::features() & stillShadowsFeature) {
             float share = beyondTheMap(p, f);
             for (int i = 0; i < 2 && share > 0.f; ++i) {
-                StillLight light = stillLight(p, n, f, stills[i], stillMaps[i]);
+                StillLight light = stillLight(p, shadowNormal, f, stills[i], stillMaps[i]);
                 shadow += share * light.coverage * (light.visibility - 1.f);
                 share *= 1.f - light.coverage;
             }
@@ -293,12 +335,18 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
                 open = bakedLightLeft(p, n, open, bakedLight, bodies, capsules, bodyCount);
             ao = min(ao, materialAO * open);
         }
+        float3 transmission = thin.backOnly ? thin.tint * thin.amount : float3(0.f);
         if (Raster::features() & plateFeature) {
             col = illuminateOnPlate(p, n, -ray, a.xyz, a.w, surface.w, shadow, ao, fx.w, f, skyMap, sh, plate,
-                                    gridCoefficients, Raster::features() & filteredReflectionsFeature) + fx.rgb;
-        } else {
-            col = illuminate(n, -ray, a.xyz, a.w, surface.w, shadow, ao, fx.w, f, skyMap, sh, Raster::features()) +
+                                    gridCoefficients, Raster::features() & filteredReflectionsFeature, transmission) +
                   fx.rgb;
+        } else {
+            col = illuminate(n, -ray, a.xyz, a.w, surface.w, shadow, ao, fx.w, f, skyMap, sh, Raster::features(),
+                             transmission) + fx.rgb;
+        }
+        if ((Raster::features() & transmissionFeature) && thin.receives(n, f.sun.xyz)) {
+            float3 sunlight = f.illumination.x * solarTint(f) * solarElevationFactor(f.sun.y);
+            col += thin.light(a.xyz, -ray, f.sun.xyz) * shadow * sunlight;
         }
         for (uint i = 0; i < counts.x; ++i) {
             float4 source = lights[i].positionRange;
@@ -306,7 +354,10 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
             float d2 = dot(delta, delta);
             if (d2 >= square(source.w)) continue;
             float cutoff = square(1.f - square(d2 / square(source.w)));
-            float3 response = brdf(n, -ray, a.xyz, a.w, surface.w, safeNormalize(delta), fx.w);
+            float3 l = safeNormalize(delta);
+            float3 response = brdf(n, -ray, a.xyz, a.w, surface.w, l, fx.w);
+            if ((Raster::features() & transmissionFeature) && thin.receives(n, l))
+                response += thin.light(a.xyz, -ray, l);
             col += response * lights[i].intensity.rgb * (cutoff / max(d2, 0.001f));
         }
         // Four-point quadrature for the interactive preview of rectangular emitters.
@@ -320,6 +371,8 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
                 float cosineArea = dot(crossUV, -l);
                 if (panel.power.w > 0.f) cosineArea = abs(cosineArea);
                 float3 response = brdf(n, -ray, a.xyz, a.w, surface.w, l, fx.w);
+                if ((Raster::features() & transmissionFeature) && thin.receives(n, l))
+                    response += thin.light(a.xyz, -ray, l);
                 col += panel.power.rgb * response * max(0.f, cosineArea) / (pi * max(0.0001f, dot(delta, delta)));
             }
         }

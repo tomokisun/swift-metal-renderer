@@ -169,7 +169,7 @@ public final class Renderer {
                 (material.refractionIndex.map { $0 > 1 && $0.isFinite } ?? true),
                 material.specular.isFinite, material.roughness.isFinite, material.metallic.isFinite,
                 material.frequency.isFinite, length_squared(material.uvScale).isFinite,
-                material.normalStrength.isFinite
+                material.normalStrength.isFinite, material.hasValidTransmission
             else { throw RenderError.invalidResource }
             let textures = [model.material.texture, model.material.normalMap, model.material.surfaceMap]
             for case let map? in textures {
@@ -242,6 +242,7 @@ public final class Renderer {
         }
 
         let features = RasterFeatures(scene, camera)
+        var transmissions = [TransmissionRecord]()
         func drawModels(_ encoder: MTLRenderCommandEncoder, shadows: Bool) throws {
             defer { encoder.endEncoding() }
             encoder.setFrontFacing(.counterClockwise)
@@ -277,6 +278,11 @@ public final class Renderer {
                     }
                     if var nearest = model.visibleBeyond {
                         encoder.setVertexBytes(&nearest, length: MemoryLayout<Float>.stride, index: 5)
+                    }
+                    if model.material.usesTransmission {
+                        var index = UInt32(transmissions.count)
+                        transmissions.append(TransmissionRecord(model.material))
+                        encoder.setFragmentBytes(&index, length: MemoryLayout<UInt32>.stride, index: 3)
                     }
                     encoder.setFragmentBytes(&draw, length: length, index: 1)
                     encoder.setFragmentTexture(model.material.texture ?? noise.map, index: 1)
@@ -324,8 +330,13 @@ public final class Renderer {
             fullscreen(encoder, [shape, noise.volume, t.depth, skyTexture, probes])
         }
         let bodies = scene.occluders.filter { !$0.capsules.isEmpty }
+        let transmissionBuffer =
+            transmissions.isEmpty ? nil : try device.buffer(of: transmissions, label: "Thin materials")
         let lighting = try pass(
             "Deferred lighting", pipelines.lighting(features), colors: [t.hdr])
+        if let transmissionBuffer {
+            lighting.setFragmentBuffer(transmissionBuffer, offset: 0, index: 13)
+        }
         if !bodies.isEmpty { bind(bodies, to: lighting) }
         if let baked = scene.bakedLight {
             baked.record.withUnsafeBytes { lighting.setFragmentBytes($0.baseAddress!, length: $0.count, index: 9) }
@@ -457,8 +468,13 @@ public struct MeshLoader: Sendable {
     }
 
     public func makeVertexColors(_ colors: [SIMD4<UInt8>]) throws -> VertexColors {
+        try makeVertexColors(colors, alpha: .ignored)
+    }
+
+    public func makeVertexColors(_ colors: [SIMD4<UInt8>], alpha: VertexColors.Alpha) throws -> VertexColors {
         guard !colors.isEmpty else { throw RenderError.invalidMesh }
-        return try VertexColors(buffer: device.buffer(of: colors, label: "Vertex colors"), count: colors.count)
+        return try VertexColors(
+            buffer: device.buffer(of: colors, label: "Vertex colors"), count: colors.count, alpha: alpha)
     }
 
     public func makeTriangles(_ indices: [UInt32]) throws -> Triangles {

@@ -26,9 +26,12 @@ group.transform.rotation = simd_quatf(angle: seconds * 0.4, axis: [0, 1, 0])
 - [Mesh.swift](../Sources/MetalRenderer/Mesh.swift) は自由なインデックス付き三角形、球、箱、角丸の箱、トーラス、回転体、標高グリッドを扱います。標高関数は X と Z を受け取ります。`TerrainErosion` を渡すと、下り勾配への流量配分と傾斜の緩和を生成時に計算します。
 - [AssetImport.swift](../Sources/MetalRenderer/AssetImport.swift) は Model I/O で読み取れるローカルの静的なモデルを扱います。階層の姿勢と上方向を反映し、サブメッシュごとに材質を保持します。法線がなければ稜線を分けて生成します。テストには OBJ を使用しました。スキニング、モーフ、モデルに含まれるカメラやアニメーション、任意のシェーダーグラフの移植には未対応です。
 - 色は線形 RGB で渡します。色画像は `loadTexture(at:sRGB: true)`、法線と ORM は `false` で読み込みます。ORM の R は遮蔽、G は粗さ、B は金属度です。G と B はパラメータに掛けるため、マップをそのまま使う場合は両方の係数を 1 にします。
+- 薄い布や葉には `Material(translucency: 0.5, transmittedTint: [0.9, 1, 0.5])` のように指定します。`translucency` は 0〜1 で、正の値を指定すると、面の裏から届く太陽・点光源・面光源の光と拡散環境光をその割合で通します。透過光には表面の色と `transmittedTint`（非負の線形 RGB、既定は白）が掛かります。ORM の B は指定した透過率に影響しません。背景は透けません。
+- ラスタライズでは裏向きの法線で環境光を求め、表の環境光と同じ遮蔽を掛けます。`Plate` があれば光の格子を使います。レイトレーシングでは裏側に影の光線を飛ばし、空まで見通せる方向からの光を足します。
+- 透過率の既定値は 0 です。`.leaves` と `.grass` では 0 のときに従来の透過量を使い、透過色だけを変えられます。透過の指定を `metallic` の 0 以外の値、`.skin`、`refractionIndex` と併用すると、描画前に `RenderError.invalidResource` を返します。
 - 接空間法線の緑は正の従法線方向です。メッシュのアップロード時に `normalMap` があれば不足した接線を生成します。後から追加するときは、アップロード前に `try mesh.recalculateTangents()` を呼びます。ミラー UV の継ぎ目は頂点を分けてください。
 - 毎フレーム形が変わるメッシュは `loader.makeDeformableModel(vertices:triangles:material:)` で作ります。`Vertex` を並べたバッファを `Renderer.commandQueue` 上の compute などで書き換え、`Model.revision` を変えると影も描き直します。ラスタライズ専用で、ライブ RT と静止画 RT は `RenderError.invalidTrace` を返します。
-- 頂点ごとの色は `loader.makeVertexColors(_:)` で作り、`Model.vertexColors` に渡します。材質の色に掛かります。頂点とは別のバッファなので、使わないモデルのメモリ量は変わりません。ラスタライズ専用で、RT は `RenderError.invalidTrace` を返します。
+- 頂点ごとの色は `loader.makeVertexColors(_:)` で作り、`Model.vertexColors` に渡します。RGB は材質の色に掛かり、A は既定で無視します。`loader.makeVertexColors(colors, alpha: .skyVisibility)` では、A を空の見える割合（0 で遮蔽、255 で全開）として線形に補間し、ORM の R と掛け合わせます。環境光と板の光の格子に効き、太陽の直射光、点光源、面光源、発光には影響しません。頂点色はラスタライズ専用で、RT は `RenderError.invalidTrace` を返します。
 - `Material.alphaCutoff` を設定すると、色画像のアルファが低い部分を面と影の両方から切り抜きます。切り抜きは早期の深度判定を妨げるため、専用パイプラインは設定した材質だけに使います。不透明なモデルの後に並べ、重なる枚数を抑えてください。ラスタライズ専用で、RT は `RenderError.invalidTrace` を返します。
 - 屈折率を設定した閉じたメッシュはレイトレーシングで理想誘電体として描きます。`color` は媒質を単位距離進んだときの透過色です。入れ子の媒質、色収差、粗いガラスの屈折、一般的なアルファ合成は未対応です。
 

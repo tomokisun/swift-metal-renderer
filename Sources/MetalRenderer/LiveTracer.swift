@@ -56,7 +56,7 @@ public final class LiveTracer {
     private let output: MTLTexture
     private var previousView = matrix_identity_float4x4
     private var lastFrame: MTLCommandBuffer?
-    private var submittedModels: [DrawUniforms]?
+    private var submittedModels: [TraceDraw]?
     private var needsMotionReset = false
 
     fileprivate init(
@@ -197,7 +197,7 @@ public final class LiveTracer {
         if !scene.lights.isEmpty || !scene.areaLights.isEmpty {
             film.lights = try PathTracer.lightBuffer(scene, device: film.renderer.device)
         }
-        let models = scene.models.map(DrawUniforms.init)
+        let models = scene.models.map(TraceDraw.init)
         // Immutable instance buffers depend only on their draw constants and,
         // for vegetation, the wind clock. Camera motion does not alter the TLAS.
         let refit = submittedModels != models || scene.models.contains { $0.material.surface == .grass }

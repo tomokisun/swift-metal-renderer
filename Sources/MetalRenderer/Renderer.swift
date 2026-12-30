@@ -553,6 +553,15 @@ public struct MeshLoader: Sendable {
             buffer: device.buffer(of: colors, label: "Vertex colors"), count: colors.count, alpha: alpha)
     }
 
+    public func makeVertexColors(
+        in buffer: MTLBuffer, count: Int, alpha: VertexColors.Alpha = .ignored
+    ) throws -> VertexColors {
+        guard count > 0, buffer.device === device, buffer.hazardTrackingMode != .untracked,
+            buffer.length >= count * MemoryLayout<SIMD4<UInt8>>.stride
+        else { throw RenderError.invalidResource }
+        return VertexColors(buffer: buffer, count: count, alpha: alpha)
+    }
+
     public func makeTriangles(_ indices: [UInt32]) throws -> Triangles {
         guard let last = indices.max(), indices.count.isMultiple(of: 3) else { throw RenderError.invalidMesh }
         return try Triangles(

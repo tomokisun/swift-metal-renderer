@@ -44,6 +44,23 @@ struct VertexColorTests {
         #expect(try image([hidden, plain]) == without)
     }
 
+    @Test func colorsWrittenIntoABufferLookLikeTheSameColorsGivenAsAList() throws {
+        let colors = Mesh.box().vertices.map { vertex -> SIMD4<UInt8> in
+            vertex.position.x < 0 ? [240, 10, 10, 255] : [10, 10, 240, 255]
+        }
+        let buffer = try #require(
+            renderer.device.makeBuffer(length: colors.count * 4, options: .storageModeShared))
+        var model = try renderer.makeModel(mesh: .box())
+        model.vertexColors = try renderer.loader.makeVertexColors(in: buffer, count: colors.count)
+        buffer.contents().copyMemory(from: colors, byteCount: buffer.length)
+        let written = try image([model])
+        model.vertexColors = try renderer.loader.makeVertexColors(colors)
+        #expect(try image([model]) == written)
+        #expect(throws: RenderError.invalidResource) {
+            try renderer.loader.makeVertexColors(in: buffer, count: colors.count + 1)
+        }
+    }
+
     @Test func rejectsTooFewColorsAndRayTracing() throws {
         var model = try renderer.makeModel(mesh: .box())
         model.vertexColors = try renderer.loader.makeVertexColors([[1, 2, 3, 4]])

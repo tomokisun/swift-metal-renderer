@@ -142,15 +142,31 @@ inline float3 strataNormal(texture2d<half> slopes, float3 n, float3 p, float3 we
     return grad - n * dot(grad, n);
 }
 
+struct FootprintSampling {
+    float4 operator()(texture2d<half> map, float2 uv) const thread {
+        return float4(map.sample(materialSampler, uv));
+    }
+};
+
+struct SharpenedSampling {
+    float levels;
+
+    float4 operator()(texture2d<half> map, float2 uv) const thread {
+        return float4(map.sample(materialSampler, uv, bias(levels)));
+    }
+};
+
+template <typename Sampling = FootprintSampling>
 inline Surface evaluateSurface(Varying v, float4 color, float4 params, float4 maps, texture2d<half> map,
                                texture2d<half> paint, texture2d<half> slopes, texture2d<half> normalMap,
-                               texture2d<half> surfaceMap, bool front, uint features = 0xffffffffu) {
+                               texture2d<half> surfaceMap, bool front, uint features = 0xffffffffu,
+                               Sampling sampled = Sampling()) {
     float3 p = v.world * params.z;
     float3 n = normalize(v.normal) * (front ? 1.f : -1.f);
     float3 albedo = color.xyz * v.tint;
     float metallic = saturate(params.x), roughness = clamp(color.w, 0.045f, 1.f);
     float2 uv = v.uv * maps.xy;
-    if (params.w > 0.5f) albedo *= float3(paint.sample(materialSampler, uv).rgb);
+    if (params.w > 0.5f) albedo *= sampled(paint, uv).rgb;
     switch (uint(params.y)) {
     case 1: { // strata, fractures, wind-blown snow
         if ((features & (1u << 1)) == 0u) break;
@@ -299,12 +315,12 @@ inline Surface evaluateSurface(Varying v, float4 color, float4 params, float4 ma
         if (dot(t, t) < 1.e-12f) t = cross(abs(n.y) > 0.96f ? float3(1, 0, 0) : float3(0, 1, 0), n);
         t = normalize(t);
         float3 b = cross(n, t) * (v.tangent.w < 0.f ? -1.f : 1.f);
-        float3 m = 2.f * float3(normalMap.sample(materialSampler, uv).rgb) - 1.f;
+        float3 m = 2.f * sampled(normalMap, uv).rgb - 1.f;
         n = normalize(t * (m.x * maps.z) + b * (m.y * maps.z) + n * max(0.0001f, m.z));
     }
     float occlusion = 1.f;
     if (maps.w > 0.f) {
-        float3 orm = float3(surfaceMap.sample(materialSampler, uv).rgb);
+        float3 orm = sampled(surfaceMap, uv).rgb;
         occlusion = saturate(orm.r);
         roughness = clamp(roughness * orm.g, 0.045f, 1.f);
         metallic *= saturate(orm.b);
@@ -318,6 +334,15 @@ inline half roughnessCoveringNormals(half roughness, half3 normal) {
     float3 n = float3(normal), dx = dfdx(n), dy = dfdy(n);
     float spread = min(0.18f, 0.5f * (dot(dx, dx) + dot(dy, dy)));
     return half(pow(square(square(float(roughness))) + spread, 0.25f));
+}
+
+template <typename Raster>
+inline Surface seenSurface(Varying v, constant Frame& f, constant Draw& d, texture2d<half> map, texture2d<half> paint,
+                           texture2d<half> slopes, texture2d<half> normalMap, texture2d<half> surfaceMap, bool front) {
+    if (Raster::features() & sharpenedTexturesFeature)
+        return evaluateSurface(v, d.color, d.params, d.maps, map, paint, slopes, normalMap, surfaceMap, front,
+                               0xffffffffu, SharpenedSampling{f.sampling.x});
+    return evaluateSurface(v, d.color, d.params, d.maps, map, paint, slopes, normalMap, surfaceMap, front);
 }
 
 constant half transmissionRecordTag = -3.h;
@@ -359,22 +384,24 @@ inline typename Raster::Output recordedSurface(Surface s, Tint tint, constant Dr
 }
 
 template <typename Raster, typename Tint>
-inline typename Raster::Output rasterSurface(MeshVarying<Tint> v, constant Draw& d, constant uint& transmissionIndex,
+inline typename Raster::Output rasterSurface(MeshVarying<Tint> v, constant Frame& f, constant Draw& d,
+                             constant uint& transmissionIndex,
                              constant float2& mark,
                              texture2d<half> map, texture2d<half> paint, texture2d<half> slopes,
                              texture2d<half> normalMap, texture2d<half> surfaceMap, bool front) {
     Varying point = {v.clip, v.world, v.normal, v.tint.rgb, v.uv, v.tangent};
-    Surface s = evaluateSurface(point, d.color, d.params, d.maps, map, paint, slopes, normalMap, surfaceMap, front);
+    Surface s = seenSurface<Raster>(point, f, d, map, paint, slopes, normalMap, surfaceMap, front);
     return recordedSurface<Raster>(s, v.tint, d, transmissionIndex, mark);
 }
 
 template <typename Raster, typename Tint = float3>
-fragment typename Raster::Output geometryFragment(MeshVarying<Tint> v [[stage_in]], constant Draw& d [[buffer(1)]],
+fragment typename Raster::Output geometryFragment(MeshVarying<Tint> v [[stage_in]], constant Frame& f [[buffer(0)]],
+                                  constant Draw& d [[buffer(1)]],
                                   constant uint& transmissionIndex [[buffer(3)]], constant float2& mark [[buffer(4)]],
                                   texture2d<half> map [[texture(0)]], texture2d<half> paint [[texture(1)]],
                                   texture2d<half> slopes [[texture(2)]], texture2d<half> normalMap [[texture(3)]],
                                   texture2d<half> surfaceMap [[texture(4)]], bool front [[front_facing]]) {
-    return rasterSurface<Raster>(v, d, transmissionIndex, mark, map, paint, slopes, normalMap, surfaceMap, front);
+    return rasterSurface<Raster>(v, f, d, transmissionIndex, mark, map, paint, slopes, normalMap, surfaceMap, front);
 }
 
 using GeometryFragment = decltype(geometryFragment<PlainRaster>);
@@ -385,14 +412,15 @@ template [[host_name("skyGeometryFragment")]] fragment decltype(geometryFragment
     geometryFragment<SpecializedRaster, float4>;
 
 template <typename Raster, typename Tint = float3>
-fragment typename Raster::Output cutoutFragment(MeshVarying<Tint> v [[stage_in]], constant Draw& d [[buffer(1)]],
+fragment typename Raster::Output cutoutFragment(MeshVarying<Tint> v [[stage_in]], constant Frame& f [[buffer(0)]],
+                                  constant Draw& d [[buffer(1)]],
                                 constant uint& transmissionIndex [[buffer(3)]], constant float2& mark [[buffer(4)]],
                                 constant float& cutoff [[buffer(2)]], texture2d<half> map [[texture(0)]],
                                 texture2d<half> paint [[texture(1)]], texture2d<half> slopes [[texture(2)]],
                                 texture2d<half> normalMap [[texture(3)]],
                                 texture2d<half> surfaceMap [[texture(4)]], bool front [[front_facing]]) {
     if (paint.sample(materialSampler, v.uv * d.maps.xy).a < cutoff) discard_fragment();
-    return rasterSurface<Raster>(v, d, transmissionIndex, mark, map, paint, slopes, normalMap, surfaceMap, front);
+    return rasterSurface<Raster>(v, f, d, transmissionIndex, mark, map, paint, slopes, normalMap, surfaceMap, front);
 }
 
 using CutoutFragment = decltype(cutoutFragment<PlainRaster>);

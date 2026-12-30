@@ -95,6 +95,7 @@ struct FrameUniforms {
     var viewProjection, shadowMatrix: simd_float4x4
     var camera, right, up, forward, sun, atmosphere, clouds, water, options, environment, illumination, sky, solar,
         volume, hazeAwayAndPresence, hazeToward: V4
+    var sampling = V4.zero
 
     init(
         scene: Scene, camera view: Camera, time: Float, width: Int, height: Int,
@@ -295,6 +296,7 @@ struct RasterFeatures: OptionSet, Hashable {
     static let tiledOccluders = Self(rawValue: 1 << 13)
     static let decidedShadows = Self(rawValue: 1 << 14)
     static let matte = Self(rawValue: 1 << 15)
+    static let sharpenedTextures = Self(rawValue: 1 << 16)
 
     init(rawValue: UInt32) { self.rawValue = rawValue }
 
@@ -314,7 +316,7 @@ struct RasterFeatures: OptionSet, Hashable {
         if scene.models.contains(where: { $0.isVisible && $0.matte != nil }) { insert(.matte) }
     }
 
-    var geometry: Self { intersection([.filteredReflections, .skylightField, .matte]) }
+    var geometry: Self { intersection([.filteredReflections, .skylightField, .matte, .sharpenedTextures]) }
 
     var surfaceFormats: [MTLPixelFormat] {
         let surface: [MTLPixelFormat] = [.rgba16Float, .rgba16Float, .rgba16Float]

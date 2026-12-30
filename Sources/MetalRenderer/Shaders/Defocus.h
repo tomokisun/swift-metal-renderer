@@ -93,3 +93,10 @@ inline float3 defocused(float3 sharp, float2 uv, constant Defocus& lens, constan
     }
     return mix(sharp, soft.rgb, max(smoothstep(0.6f, 2.f, radius), soft.a));
 }
+
+fragment half4 focusedFragment(Screen in [[stage_in]], constant Frame& f [[buffer(0)]],
+                               constant Defocus& lens [[buffer(1)]], texture2d<half> hdr [[texture(0)]],
+                               texture2d<half> blurred [[texture(1)]], depth2d<float> depth [[texture(2)]]) {
+    float3 sharp = float3(hdr.read(uint2(in.position.xy)).rgb);
+    return half4(half3(defocused(sharp, in.uv, lens, f, blurred, depth)), 1.h);
+}

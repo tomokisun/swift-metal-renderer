@@ -1,3 +1,4 @@
+import Foundation
 import Metal
 #if canImport(MetalFX)
     import MetalFX
@@ -32,10 +33,12 @@ public final class TemporalUpscaler {
     public let input: SIMD2<Int>
     public let output: SIMD2<Int>
     public private(set) var frameIndex = 0
+    public var textureBias: Float
+    var focused: MTLTexture?
 
-    let motion, reactive: MTLTexture
+    let motion, reactive, foremost: MTLTexture
     private let exposure, result: MTLTexture
-    private let camera, movers, erratics: MTLRenderPipelineState
+    private let camera, movers, erratics, widening: MTLRenderPipelineState
     private var latest = matrix_identity_float4x4
     #if canImport(MetalFX)
         private let scaler: MTLFXTemporalScaler
@@ -47,6 +50,7 @@ public final class TemporalUpscaler {
             guard Self.isSupported(by: device) else { throw RenderError.upscalingUnavailable }
             self.input = input
             self.output = output
+            textureBias = log2(Float(input.y) / Float(output.y)) - 0.5
             let descriptor = MTLFXTemporalScalerDescriptor()
             descriptor.inputWidth = input.x
             descriptor.inputHeight = input.y
@@ -66,6 +70,9 @@ public final class TemporalUpscaler {
             motion = try device.texture(
                 "Backward motion", .rg16Float, input.x, input.y,
                 usage: scaler.motionTextureUsage.union(.renderTarget))
+            foremost = try device.texture(
+                "Foremost motion", .rg16Float, input.x, input.y,
+                usage: scaler.motionTextureUsage.union(.renderTarget))
             reactive = try device.texture(
                 "Reactive mask", .r8Unorm, input.x, input.y,
                 usage: scaler.reactiveMaskTextureUsage.union(.renderTarget))
@@ -75,18 +82,22 @@ public final class TemporalUpscaler {
             scaler.isDepthReversed = true
             scaler.motionVectorScaleX = 1
             scaler.motionVectorScaleY = 1
-            func pipeline(_ vertex: String, _ fragment: String) throws -> MTLRenderPipelineState {
+            func pipeline(
+                _ vertex: String, _ fragment: String, colors: [MTLPixelFormat] = [.rg16Float, .r8Unorm]
+            ) throws -> MTLRenderPipelineState {
                 let descriptor = MTLRenderPipelineDescriptor()
                 descriptor.label = fragment
                 descriptor.vertexFunction = library.makeFunction(name: vertex)
                 descriptor.fragmentFunction = library.makeFunction(name: fragment)
-                descriptor.colorAttachments[0].pixelFormat = .rg16Float
-                descriptor.colorAttachments[1].pixelFormat = .r8Unorm
+                for (index, color) in colors.enumerated() {
+                    descriptor.colorAttachments[index].pixelFormat = color
+                }
                 return try device.makeRenderPipelineState(descriptor: descriptor)
             }
             camera = try pipeline("fullscreen", "cameraMotionFragment")
             movers = try pipeline("moverVertex", "moverFragment")
             erratics = try pipeline("moverVertex", "erraticFragment")
+            widening = try pipeline("fullscreen", "foremostMotionFragment", colors: [.rg16Float])
         #else
             throw RenderError.upscalingUnavailable
         #endif
@@ -107,10 +118,11 @@ public final class TemporalUpscaler {
             let displacement = Displacement(
                 before: frameIndex == 0 ? now : latest, jitter: jitter, size: SIMD2(input))
             try measureMotion(of: models, depth: depth, frame: frame, displacement: displacement, in: command)
+            if ProcessInfo.processInfo.environment["PLAINMOTION"] == nil { try widen(depth: depth, in: command) }
             try expose(frame.atmosphere.y, in: command)
             scaler.colorTexture = color
             scaler.depthTexture = depth
-            scaler.motionTexture = motion
+            scaler.motionTexture = ProcessInfo.processInfo.environment["PLAINMOTION"] == nil ? foremost : motion
             scaler.reactiveMaskTexture = reactive
             scaler.exposureTexture = exposure
             scaler.outputTexture = result
@@ -173,6 +185,21 @@ public final class TemporalUpscaler {
                 type: .triangle, indexCount: model.indexCount, indexType: .uint32, indexBuffer: model.indices,
                 indexBufferOffset: 0, instanceCount: model.instanceCount)
         }
+    }
+
+    private func widen(depth: MTLTexture, in command: MTLCommandBuffer) throws {
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = foremost
+        pass.colorAttachments[0].loadAction = .dontCare
+        pass.colorAttachments[0].storeAction = .store
+        guard let encoder = command.makeRenderCommandEncoder(descriptor: pass) else {
+            throw RenderError.allocation("Foremost motion")
+        }
+        encoder.label = "Foremost motion"
+        encoder.setRenderPipelineState(widening)
+        encoder.setFragmentTextures([depth, motion], range: 0..<2)
+        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        encoder.endEncoding()
     }
 
     private func expose(_ gain: Float, in command: MTLCommandBuffer) throws {

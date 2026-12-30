@@ -31,6 +31,23 @@ fragment TemporalSample cameraMotionFragment(Screen in [[stage_in]], constant Fr
     return {backward(in.uv - step.jitter, step.before * place, step), 0.f};
 }
 
+fragment float2 foremostMotionFragment(Screen in [[stage_in]], depth2d<float> depth [[texture(0)]],
+                                       texture2d<float> motion [[texture(1)]]) {
+    int2 at = int2(in.position.xy), last = int2(depth.get_width(), depth.get_height()) - 1;
+    float nearest = -1.f;
+    uint2 source = uint2(at);
+    for (int y = -1; y <= 1; ++y) {
+        for (int x = -1; x <= 1; ++x) {
+            uint2 place = uint2(clamp(at + int2(x, y), int2(0), last));
+            float z = depth.read(place);
+            if (z <= nearest) continue;
+            nearest = z;
+            source = place;
+        }
+    }
+    return motion.read(source).xy;
+}
+
 vertex Mover moverVertex(constant Frame& f [[buffer(0)]], constant Draw& d [[buffer(1)]],
                          const device Vertex* vertices [[buffer(2)]], const device Instance* instances [[buffer(3)]],
                          constant Displacement& step [[buffer(4)]], const device Vertex* earlier [[buffer(5)]],

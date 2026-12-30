@@ -14,6 +14,7 @@ struct Frame {
     float4 sky, solar;   // Rayleigh, Mie, ozone, altitude and solar transmittance
     float4 volume;       // horizontal period, cloud type, scatter model, extinction
     float4 hazeAwayAndPresence, hazeToward;
+    float4 sampling;     // texture level bias
 };
 
 struct Instance {
@@ -82,6 +83,7 @@ constant uint tiledOccludersFeature = 1u << 13;
 constant uint decidedShadowsFeature = 1u << 14;
 constant uint matteFeature = 1u << 15;
 constant bool storesMatte = (rasterFeatures & matteFeature) != 0u;
+constant uint sharpenedTexturesFeature = 1u << 16;
 constant bool storesSkyVisibility = (rasterFeatures & skylightFieldFeature) != 0u;
 
 struct SpecializedSurface {

@@ -72,6 +72,22 @@ struct TemporalUpscalerTests {
         #expect(settled < single)
     }
 
+    @Test(arguments: [0, 0.01, 0.1, 0.37]) func aPanStaysCloserToTheSupersampledPictureThanAFullFrame(step: Float) throws {
+        let scene = Scene(models: try railings(), sun: sun)
+        let whole = try canvas(output), upscaled = try canvas(output)
+        let upscaler = try renderer.makeTemporalUpscaler(from: input, to: output)
+        for frame in 0..<24 {
+            try renderer.render(
+                scene, camera: camera(step * Float(frame - 23)), time: 0, to: upscaled, through: upscaler
+            ).waitUntilCompleted()
+        }
+        try renderer.render(scene, camera: camera(), time: 0, to: whole).waitUntilCompleted()
+        let fine = try reference(scene, camera())
+        let settled = error(greens(upscaled), fine), single = error(greens(whole), fine)
+        print("step \(step) pixels \(length(place([0, 0.5, 0], from: camera()) - place([0, 0.5, 0], from: camera(step)))) settled \(settled) full \(single)")
+        #expect(settled < single)
+    }
+
     private func motions(_ upscaler: TemporalUpscaler) throws -> [SIMD2<Float>] {
         let bytes = input.x * input.y * 4
         let buffer = try #require(renderer.device.makeBuffer(length: bytes))

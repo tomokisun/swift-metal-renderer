@@ -31,6 +31,7 @@ public final class Renderer {
     let cloudField: CloudField
     private let lensDefocus: LensDefocus
     private var targets: RenderTargets?
+    private var ordinaryLight: MTLTexture?
     private var shadow: MTLTexture?
     private var shadowHistory: ShadowSignature?
 
@@ -196,27 +197,35 @@ public final class Renderer {
     }
 
     func encode(
-        _ scene: Scene, camera: Camera, time: Float, to output: MTLTexture, through upscaler: TemporalUpscaler? = nil
+        _ given: Scene, camera: Camera, time: Float, to output: MTLTexture, by method: DrawMethod = .once
     ) throws -> MTLCommandBuffer {
+        let upscaler = method.upscaler, turn = method.turn
+        let scene = turn?.lit(given) ?? given
         guard camera.isValid, camera.isPerspective || scene.allowsParallelProjection,
             time.isFinite, output.device === device, output.pixelFormat == .bgra8Unorm_srgb,
             output.textureType == .type2D, output.sampleCount == 1,
             output.usage.contains(.renderTarget) || output.usage == .unknown
         else { throw RenderError.invalidResource }
         guard scene.plate?.lens.matchesEye(of: camera) ?? true else { throw RenderError.invalidResource }
-        try validate(scene)
+        try validate(given)
+        if let turn {
+            guard turn.light.width == output.width, turn.light.height == output.height,
+                turn.light.device === device, camera.isPerspective, mode == .shaded, scene.plate == nil
+            else { throw RenderError.invalidResource }
+        }
         if let upscaler {
             guard upscaler.output == [output.width, output.height], camera.isPerspective, mode == .shaded
             else { throw RenderError.invalidResource }
         }
         let w = upscaler?.input.x ?? output.width, h = upscaler?.input.y ?? output.height
         let usesSkylight = scene.skylightField != nil
-        if targets?.hdr.width != w || targets?.hdr.height != h || targets?.quality != quality
+        if targets?.depth.width != w || targets?.depth.height != h || targets?.quality != quality
             || (targets?.skyVisibility != nil) != usesSkylight
         {
             targets = try RenderTargets(
                 device: device, width: w, height: h, quality: quality, usesSkylight: usesSkylight)
             cloudRadiance = nil
+            ordinaryLight = nil
         }
         if shadow?.width != quality.shadowSize {
             shadowHistory = nil
@@ -225,9 +234,11 @@ public final class Renderer {
         guard let t = targets, let shadow, let command = queue.makeCommandBuffer() else {
             throw RenderError.allocation("Frame")
         }
+        let hdr = try turn?.light ?? ordinaryLight ?? device.texture("HDR", .rgba16Float, w, h)
+        if turn == nil { ordinaryLight = hdr }
         command.label = "Landscape"
         var frame = FrameUniforms(
-            scene: scene, camera: camera, time: time, width: w, height: h,
+            scene: given, camera: camera, time: time, width: w, height: h,
             mode: mode, quality: quality)
 
         try sky.update(frame, pipeline: pipelines.sky, in: command)
@@ -241,15 +252,17 @@ public final class Renderer {
             frame.shift(by: upscaler.nextJitter)
             frame.sampling.x = upscaler.textureBias
         }
+        if let turn { frame = turn.frame(frame, of: given, seenFrom: camera, litBy: scene.sun) }
         func pass(
             _ name: String, _ pipeline: MTLRenderPipelineState?, colors: [MTLTexture?],
-            depth: MTLTexture? = nil, clearDepth: Double = 0
+            depth: MTLTexture? = nil, clearDepth: Double = 0, load: MTLLoadAction = .dontCare
         ) throws -> MTLRenderCommandEncoder {
             let desc = MTLRenderPassDescriptor()
             for (i, texture) in colors.enumerated() {
                 let color = desc.colorAttachments[i]!
                 color.texture = texture
-                color.loadAction = depth == nil ? .dontCare : .clear
+                color.loadAction = depth == nil ? load : .clear
+                if load == .clear { color.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0) }
                 color.storeAction = .store
             }
             if let depth {
@@ -280,6 +293,7 @@ public final class Renderer {
             features.insert(.tiledOccluders)
         }
         if upscaler != nil { features.insert(.sharpenedTextures) }
+        if turn != nil { features.insert(.gathered) }
         let furs = FurRack(scene)
         var transmissions = [TransmissionRecord]()
         func drawModels(_ encoder: MTLRenderCommandEncoder, shadows: Bool) throws {
@@ -397,14 +411,16 @@ public final class Renderer {
             }
             let coarse = try pass(
                 "Coarse occlusion",
-                pipelines.occlusion(features.intersection([.parallelProjection, .filteredReflections])),
+                pipelines.occlusion(
+                    features.intersection([.parallelProjection, .filteredReflections, .gathered])),
                 colors: [openness!])
             fullscreen(coarse, [t.normal, t.depth])
         }
         let transmissionBuffer =
             transmissions.isEmpty ? nil : try device.buffer(of: transmissions, label: "Thin materials")
         let lighting = try pass(
-            "Deferred lighting", pipelines.lighting(features.subtracting(.sharpenedTextures)), colors: [t.hdr])
+            "Deferred lighting", pipelines.lighting(features.subtracting(.sharpenedTextures)), colors: [hdr],
+            load: turn?.load ?? .dontCare)
         if let transmissionBuffer {
             lighting.setFragmentBuffer(transmissionBuffer, offset: 0, index: 13)
         }
@@ -466,9 +482,13 @@ public final class Renderer {
                 t.albedo, t.normal, t.depth, shadow, cloudRadiance ?? noise.map, noise.map, skyTexture, probes,
                 t.effects, waterFlux,
             ])
-        var radiance = t.hdr
+        if let turn, !turn.sample.isLast {
+            shadowHistory = signature
+            return command
+        }
+        var radiance = hdr
         func blur(through lens: inout DefocusUniforms) throws -> MTLTexture {
-            try lensDefocus.blur(t.hdr, depth: t.depth, through: &lens, pipelines: pipelines, in: command) {
+            try lensDefocus.blur(hdr, depth: t.depth, through: &lens, pipelines: pipelines, in: command) {
                 try pass($0, $1, colors: [$2])
             }
         }
@@ -483,7 +503,7 @@ public final class Renderer {
                     "Focus", pipelines.specialized.pipeline(
                         "fullscreen", "focusedFragment", .defocus, colors: [.rgba16Float]), colors: [focused])
                 encoder.setFragmentBytes(&lens, length: MemoryLayout<DefocusUniforms>.stride, index: 1)
-                fullscreen(encoder, [t.hdr, blurred, t.depth])
+                fullscreen(encoder, [hdr, blurred, t.depth])
                 radiance = focused
             }
             radiance = try upscaler.upscale(
@@ -491,11 +511,14 @@ public final class Renderer {
             frame.right.w = 0
             frame.up.w = 0
         }
-        var halo = mode == .shaded ? try diffusionTexture(for: radiance, command: command) : radiance
+        var halo =
+            mode == .shaded
+            ? try diffusionTexture(for: radiance, isGathered: turn != nil, command: command) : radiance
         if features.contains(.gatheredHalo) { halo = try gatheredHalo(from: halo, in: command) }
         var film = FilmUniforms(filmResponse, time: time)
-        let fringed = mode == .shaded && upscaler == nil && features.contains(.fur)
-        let finish = features.intersection(fringed ? [.fur, .parallelProjection, .gatheredHalo] : .gatheredHalo)
+        let fringed = mode == .shaded && upscaler == nil && turn == nil && features.contains(.fur)
+        let finish = features.intersection(
+            fringed ? [.fur, .parallelProjection, .gatheredHalo] : [.gatheredHalo, .gathered])
         let edges = fringed ? [t.albedo, t.normal, t.effects] : []
         if mode == .shaded, upscaler == nil, let focus = scene.focus {
             var lens = DefocusUniforms(
@@ -505,12 +528,12 @@ public final class Renderer {
             if fringed { furs.bind(to: display, index: 3) }
             display.setFragmentBytes(&film, length: MemoryLayout<FilmUniforms>.stride, index: 1)
             display.setFragmentBytes(&lens, length: MemoryLayout<DefocusUniforms>.stride, index: 2)
-            fullscreen(display, [t.hdr, halo, blurred, t.depth] + edges)
+            fullscreen(display, [hdr, halo, blurred, t.depth] + edges)
         } else {
             let display = try pass("Display", pipelines.display(finish), colors: [output])
             if fringed { furs.bind(to: display, index: 3) }
             display.setFragmentBytes(&film, length: MemoryLayout<FilmUniforms>.stride, index: 1)
-            fullscreen(display, [radiance, halo] + (fringed ? [t.hdr, t.depth] + edges : []))
+            fullscreen(display, [radiance, halo] + (fringed ? [hdr, t.depth] + edges : []))
         }
         shadowHistory = signature
         return command

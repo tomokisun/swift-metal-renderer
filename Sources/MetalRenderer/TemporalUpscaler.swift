@@ -243,7 +243,7 @@ extension Renderer {
     public func render(
         _ scene: Scene, camera: Camera, time: Float, to texture: MTLTexture, through upscaler: TemporalUpscaler
     ) throws -> MTLCommandBuffer {
-        let command = try encode(scene, camera: camera, time: time, to: texture, through: upscaler)
+        let command = try encode(scene, camera: camera, time: time, to: texture, by: .rebuilding(upscaler))
         command.commit()
         return command
     }

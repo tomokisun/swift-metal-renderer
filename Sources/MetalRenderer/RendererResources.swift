@@ -297,6 +297,7 @@ struct RasterFeatures: OptionSet, Hashable {
     static let decidedShadows = Self(rawValue: 1 << 14)
     static let matte = Self(rawValue: 1 << 15)
     static let sharpenedTextures = Self(rawValue: 1 << 16)
+    static let gathered = Self(rawValue: 1 << 17)
 
     init(rawValue: UInt32) { self.rawValue = rawValue }
 
@@ -343,7 +344,7 @@ final class SpecializedPipelines {
 
     func pipeline(
         _ vertex: String, _ fragment: String, _ features: RasterFeatures, colors: [MTLPixelFormat],
-        depth: Bool = false
+        depth: Bool = false, adds: Bool = false
     ) throws -> MTLRenderPipelineState {
         let key = Key(vertex: vertex, fragment: fragment, features: features)
         if let state = states[key] { return state }
@@ -353,7 +354,14 @@ final class SpecializedPipelines {
         desc.label = "\(fragment) \(features.rawValue)"
         desc.vertexFunction = library.makeFunction(name: vertex)
         desc.fragmentFunction = try library.makeFunction(name: fragment, constantValues: constants)
-        for (i, color) in colors.enumerated() { desc.colorAttachments[i].pixelFormat = color }
+        for (i, color) in colors.enumerated() {
+            let attachment = desc.colorAttachments[i]!
+            attachment.pixelFormat = color
+            guard adds else { continue }
+            attachment.isBlendingEnabled = true
+            attachment.destinationRGBBlendFactor = .one
+            attachment.destinationAlphaBlendFactor = .one
+        }
         if depth { desc.depthAttachmentPixelFormat = .depth32Float }
         let state = try library.device.makeRenderPipelineState(descriptor: desc)
         states[key] = state
@@ -368,7 +376,8 @@ struct Pipelines {
     let shadow, geometry, clouds, lighting, occludedLighting, composite: MTLRenderPipelineState
     let coloredGeometry, cutoutGeometry, coloredCutoutGeometry, cutoutShadow: MTLRenderPipelineState
     let depth, shadowDepth: MTLDepthStencilState
-    let noise2D, noise3D, gradients, sky, density, probes, diffusion, halo: MTLComputePipelineState
+    let noise2D, noise3D, gradients, sky, density, probes: MTLComputePipelineState
+    let diffusion, gatheredDiffusion, halo: MTLComputePipelineState
 
     init(device: MTLDevice) throws {
         let library = try device.shaderLibrary()
@@ -421,6 +430,7 @@ struct Pipelines {
             "Lighting among occluders", "fullscreen", "occludedLightingFragment", [.rgba16Float])
         composite = try render("Composite", "fullscreen", "compositeFragment", [.bgra8Unorm_srgb])
         diffusion = try device.makeComputePipelineState(function: function("integrateGate"))
+        gatheredDiffusion = try device.makeComputePipelineState(function: function("integrateGatheredGate"))
         halo = try device.makeComputePipelineState(function: function("gatherHalo"))
         scatterSun = try device.makeComputePipelineState(function: function("scatterSun"))
         resolveSun = try device.makeComputePipelineState(function: function("resolveSun"))
@@ -438,7 +448,8 @@ struct Pipelines {
         case .occluders: occludedLighting
         default:
             try specialized.pipeline(
-                "fullscreen", "specializedLightingFragment", features, colors: [.rgba16Float])
+                "fullscreen", "specializedLightingFragment", features, colors: [.rgba16Float],
+                adds: features.contains(.gathered))
         }
     }
 
@@ -500,7 +511,7 @@ struct Pipelines {
 }
 
 struct RenderTargets {
-    let albedo, normal, effects, depth, hdr: MTLTexture
+    let albedo, normal, effects, depth: MTLTexture
     let skyVisibility: MTLTexture?
     let quality: RenderQuality
 
@@ -511,6 +522,5 @@ struct RenderTargets {
         effects = try device.texture("Emission + specular", .rgba16Float, width, height)
         skyVisibility = usesSkylight ? try device.texture("Sky visibility", .r16Float, width, height) : nil
         depth = try device.texture("Scene depth", .depth32Float, width, height)
-        hdr = try device.texture("HDR", .rgba16Float, width, height)
     }
 }

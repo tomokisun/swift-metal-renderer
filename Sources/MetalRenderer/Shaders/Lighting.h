@@ -103,6 +103,7 @@ inline float ambientOcclusion(float2 uv, float3 p, float3 n, float z, constant F
     bool isParallel = features & parallelProjectionFeature;
     float radius = max(0.0001f, (isParallel ? 1.f : z) * length(f.up.xyz) * 0.069f);
     float angle = interleaved(uv / pixel) * 2.f * pi;
+    if (features & gatheredFeature) angle += f.sampling.z;
     float occlusion = 0.f;
     int count = f.options.z > 60.f ? 16 : 8;
     for (int i = 0; i < count; ++i) {
@@ -549,6 +550,7 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
         volume /= weights;
         col = col * (1.f - volume.a) + volume.rgb;
     }
+    if (Raster::features() & gatheredFeature) return half4(half3(clamp(col, 0.f, f.sampling.y)), 1.h);
     return half4(half3(clamp(col, 0.f, 128.f)), Raster::features() & gatheredHaloFeature && !isCoat ? 0.h : 1.h);
 }
 

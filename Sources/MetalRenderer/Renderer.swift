@@ -14,7 +14,9 @@ public final class Renderer {
     public var mode: RenderMode = .shaded
     /// Optional optical diffusion, print response and color balance for display output.
     public var filmResponse: FilmResponse?
+    public var shortcuts: RenderShortcuts = []
     var diffusionPyramid: MTLTexture?
+    var halo: MTLTexture?
 
     let queue: MTLCommandQueue
     let pipelines: Pipelines
@@ -254,7 +256,11 @@ public final class Renderer {
             return encoder
         }
 
-        let features = RasterFeatures(scene, camera)
+        var features = RasterFeatures(scene, camera)
+        if mode == .shaded, shortcuts.contains(.gatheredHalo), filmResponse.map({ $0.diffusion > 0 }) ?? false {
+            features.insert(.gatheredHalo)
+        }
+        let bodies = scene.occluders.filter { !$0.capsules.isEmpty }
         let furs = FurRack(scene)
         var transmissions = [TransmissionRecord]()
         func drawModels(_ encoder: MTLRenderCommandEncoder, shadows: Bool) throws {
@@ -349,7 +355,6 @@ public final class Renderer {
             encoder.setFragmentBuffer(cloudField.network, offset: 0, index: 1)
             fullscreen(encoder, [shape, noise.volume, t.depth, skyTexture, probes])
         }
-        let bodies = scene.occluders.filter { !$0.capsules.isEmpty }
         let transmissionBuffer =
             transmissions.isEmpty ? nil : try device.buffer(of: transmissions, label: "Thin materials")
         let lighting = try pass(
@@ -406,10 +411,11 @@ public final class Renderer {
         fullscreen(
             lighting,
             [t.albedo, t.normal, t.depth, shadow, t.clouds, noise.map, skyTexture, probes, t.effects, waterFlux])
-        let halo = mode == .shaded ? try diffusionTexture(for: t.hdr, command: command) : t.hdr
+        var halo = mode == .shaded ? try diffusionTexture(for: t.hdr, command: command) : t.hdr
+        if features.contains(.gatheredHalo) { halo = try gatheredHalo(from: halo, in: command) }
         var film = FilmUniforms(filmResponse, time: time)
         let fringed = mode == .shaded && features.contains(.fur)
-        let finish = fringed ? features.intersection([.fur, .parallelProjection]) : []
+        let finish = features.intersection(fringed ? [.fur, .parallelProjection, .gatheredHalo] : .gatheredHalo)
         let edges = fringed ? [t.albedo, t.normal, t.effects] : []
         if mode == .shaded, let focus = scene.focus {
             var lens = DefocusUniforms(focus, camera: camera, height: h, quality: quality)

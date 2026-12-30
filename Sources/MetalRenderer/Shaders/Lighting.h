@@ -315,6 +315,7 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
     bool ocean = f.water.w > 0.f && ray.y < 0.f && waterDist > 0.f && waterDist < dist;
     float3 col = 0.f, n = 0.f;
     float shadow = 1.f;
+    bool isCoat = false;
     uint mode = uint(f.atmosphere.w);
     if (mode == 4) return raw > 0.f ? half4(0.42h, 0.91h, 0.82h, 1.h) : half4(0.006h, 0.012h, 0.023h, 1.h);
 
@@ -342,6 +343,7 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
         if (Raster::features() & filteredReflectionsFeature) n = facingViewer(n, ray);
         float3 shadowNormal = thin.backOnly && dot(n, f.sun.xyz) < 0.f ? -n : n;
         bool isFurred = (Raster::features() & furFeature) && isFur(a.w);
+        isCoat = isFurred;
         if (isFurred)
             shadow = furVisibility(p, shadowNormal, f, shadowMap);
         else
@@ -501,7 +503,7 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
         volume /= weights;
         col = col * (1.f - volume.a) + volume.rgb;
     }
-    return half4(half3(clamp(col, 0.f, 128.f)), 1.h);
+    return half4(half3(clamp(col, 0.f, 128.f)), Raster::features() & gatheredHaloFeature && !isCoat ? 0.h : 1.h);
 }
 
 using LightingFragment = decltype(lightingFragment<PlainRaster>);

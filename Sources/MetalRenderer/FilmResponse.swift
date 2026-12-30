@@ -97,4 +97,27 @@ extension Renderer {
         }
         return pyramid
     }
+
+    func gatheredHalo(from pyramid: MTLTexture, in command: MTLCommandBuffer) throws -> MTLTexture {
+        let narrowest = log2(max(0.25, Float(pyramid.height) / 540)) + 1.25
+        let level = min(max(0, Int(narrowest) - 1), pyramid.mipmapLevelCount - 1)
+        let width = max(1, pyramid.width >> level), height = max(1, pyramid.height >> level)
+        if halo?.width != width || halo?.height != height {
+            halo = try device.texture("Lens halo", .rgba16Float, width, height, usage: [.shaderRead, .shaderWrite])
+        }
+        guard let halo, let compute = command.makeComputeCommandEncoder() else {
+            throw RenderError.allocation("Lens halo")
+        }
+        compute.label = "Gather the halo"
+        compute.setComputePipelineState(pipelines.halo)
+        compute.setTexture(pyramid, index: 0)
+        compute.setTexture(halo, index: 1)
+        var nearness = Float(max(1, level + 1))
+        compute.setBytes(&nearness, length: MemoryLayout<Float>.stride, index: 0)
+        compute.dispatchThreads(
+            MTLSize(width: width, height: height, depth: 1),
+            threadsPerThreadgroup: MTLSize(width: pipelines.halo.threadExecutionWidth, height: 8, depth: 1))
+        compute.endEncoding()
+        return halo
+    }
 }

@@ -287,6 +287,7 @@ struct RasterFeatures: OptionSet, Hashable {
     static let transmission = Self(rawValue: 1 << 8)
     static let skylightField = Self(rawValue: 1 << 9)
     static let fur = Self(rawValue: 1 << 10)
+    static let gatheredHalo = Self(rawValue: 1 << 11)
 
     init(rawValue: UInt32) { self.rawValue = rawValue }
 
@@ -355,7 +356,7 @@ struct Pipelines {
     let shadow, geometry, clouds, lighting, occludedLighting, composite: MTLRenderPipelineState
     let coloredGeometry, cutoutGeometry, coloredCutoutGeometry, cutoutShadow: MTLRenderPipelineState
     let depth, shadowDepth: MTLDepthStencilState
-    let noise2D, noise3D, gradients, sky, density, probes, diffusion: MTLComputePipelineState
+    let noise2D, noise3D, gradients, sky, density, probes, diffusion, halo: MTLComputePipelineState
 
     init(device: MTLDevice) throws {
         let library = try device.shaderLibrary()
@@ -408,6 +409,7 @@ struct Pipelines {
             "Lighting among occluders", "fullscreen", "occludedLightingFragment", [.rgba16Float])
         composite = try render("Composite", "fullscreen", "compositeFragment", [.bgra8Unorm_srgb])
         diffusion = try device.makeComputePipelineState(function: function("integrateGate"))
+        halo = try device.makeComputePipelineState(function: function("gatherHalo"))
         scatterSun = try device.makeComputePipelineState(function: function("scatterSun"))
         resolveSun = try device.makeComputePipelineState(function: function("resolveSun"))
         sky = try device.makeComputePipelineState(function: function("integrateAtmosphere"))

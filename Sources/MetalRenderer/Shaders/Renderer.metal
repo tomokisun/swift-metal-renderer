@@ -54,8 +54,12 @@ fragment half4 compositeFragment(Screen in [[stage_in]], constant Frame& f [[buf
                             float3(hdr.sample(linearEdge, uv + dir / 6.f).rgb));
         if (luma(aa) >= lo && luma(aa) <= hi) c = mix(c, aa, 0.69f);
     }
-    if (Raster::features() & furFeature) c = furFringe<Raster>(c, uv, f, furs, hdr, depth, albedo, normals, effects);
+    float4 halo = Raster::features() & gatheredHaloFeature ? float4(pyramid.sample(linearEdge, uv)) : float4(1.f);
+    if ((Raster::features() & furFeature) && halo.a > 0.f)
+        c = furFringe<Raster>(c, uv, f, furs, hdr, depth, albedo, normals, effects);
     if (Raster::features() & defocusFeature) c = defocused(c, uv, lens, f, blurred, depth);
+    if (Raster::features() & gatheredHaloFeature)
+        return half4(half3(printFilm(c, uv, f, film, halo.rgb, 1.f / pixel)), 1.h);
     if (film.shadows.w > 0.f) return half4(half3(printFilm(c, uv, f, film, pyramid)), 1.h);
     float2 r = (uv - 0.5f);
     c *= f.atmosphere.y * (1.04f - 0.32f * dot(r, r));

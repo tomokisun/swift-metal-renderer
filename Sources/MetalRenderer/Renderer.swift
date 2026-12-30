@@ -170,7 +170,9 @@ public final class Renderer {
                     map.usage.contains(.shaderRead) || map.usage == .unknown
                 else { throw RenderError.invalidResource }
             }
-            guard model.transform.isValid else { throw RenderError.invalidInstance }
+            guard model.transform.isValid, model.visibleBeyond?.isFinite ?? true else {
+                throw RenderError.invalidInstance
+            }
         }
     }
 
@@ -263,6 +265,9 @@ public final class Renderer {
                 if !shadows {
                     if let colors = model.vertexColors {
                         encoder.setVertexBuffer(colors.buffer, offset: 0, index: 4)
+                    }
+                    if var nearest = model.visibleBeyond {
+                        encoder.setVertexBytes(&nearest, length: MemoryLayout<Float>.stride, index: 5)
                     }
                     encoder.setFragmentBytes(&draw, length: length, index: 1)
                     encoder.setFragmentTexture(model.material.texture ?? noise.map, index: 1)

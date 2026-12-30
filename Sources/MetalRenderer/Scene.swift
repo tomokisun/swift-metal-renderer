@@ -291,6 +291,7 @@ public struct Model {
     public var isDoubleSided = false
     public var revision = 0
     public var vertexColors: VertexColors?
+    public var visibleBeyond: Float?
 
     /// The number of triangles in the batch before culling.
     public var triangleCount: Int { indexCount / 3 * instanceCount }

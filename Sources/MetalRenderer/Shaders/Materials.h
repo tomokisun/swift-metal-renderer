@@ -50,6 +50,46 @@ vertex Varying coloredMeshVertex(constant Frame& f [[buffer(0)]], constant Draw&
             d.transform.tint * inst.tint * color, v.uv, float4(t, v.tangent.w)};
 }
 
+struct TrimmedVarying {
+    float4 clip [[position]];
+    float3 world;
+    float3 normal;
+    float3 tint;
+    float2 uv;
+    float4 tangent;
+    float beyond [[clip_distance]][1];
+};
+
+inline TrimmedVarying trimmed(Vertex v, Instance inst, float3 color, float nearest, constant Draw& d,
+                              constant Frame& f) {
+    float3 pos = vertexPosition(v, inst, d, f);
+    float3 n = rotateBy(v.normal / inst.scale, inst.rotation);
+    n = normalize(rotateBy(n / d.transform.scale, d.transform.rotation));
+    float3 t = rotateBy(float3(v.tangent.xyz) * inst.scale, inst.rotation);
+    t = rotateBy(t * d.transform.scale, d.transform.rotation);
+    return {f.viewProjection * float4(pos, 1.f), pos,  n,
+            d.transform.tint * inst.tint * color, v.uv, float4(t, v.tangent.w),
+            {dot(pos - f.camera.xyz, f.forward.xyz) - nearest}};
+}
+
+vertex TrimmedVarying trimmedMeshVertex(constant Frame& f [[buffer(0)]], constant Draw& d [[buffer(1)]],
+                                        const device Vertex* vertices [[buffer(2)]],
+                                        const device Instance* instances [[buffer(3)]],
+                                        constant float& nearest [[buffer(5)]], uint index [[vertex_id]],
+                                        uint instance [[instance_id]]) {
+    return trimmed(vertices[index], instances[instance], float3(1.f), nearest, d, f);
+}
+
+vertex TrimmedVarying trimmedColoredMeshVertex(constant Frame& f [[buffer(0)]], constant Draw& d [[buffer(1)]],
+                                               const device Vertex* vertices [[buffer(2)]],
+                                               const device Instance* instances [[buffer(3)]],
+                                               const device uint* colors [[buffer(4)]],
+                                               constant float& nearest [[buffer(5)]], uint index [[vertex_id]],
+                                               uint instance [[instance_id]]) {
+    float3 color = unpack_unorm4x8_srgb_to_float(colors[index]).rgb;
+    return trimmed(vertices[index], instances[instance], color, nearest, d, f);
+}
+
 inline float3 perturb(float3 n, float2 slopes, float2 skew = float2(0.f)) {
     float3 grad = float3(slopes.x, dot(slopes, skew), slopes.y);
     return normalize(n - grad + n * dot(grad, n));

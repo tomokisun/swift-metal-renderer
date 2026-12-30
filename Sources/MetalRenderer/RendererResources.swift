@@ -252,7 +252,8 @@ extension MTLDevice {
         var source = try read("Renderer.metal")
         for header in [
             "Shared.h", "Noise.h", "Materials.h", "Environment.h", "ScatteringSky.h", "CloudField.h",
-            "Atmosphere.h", "CloudTransport.h", "Ocean.h", "Occluders.h", "Lighting.h", "Scattering.h", "PathTracing.h",
+            "Atmosphere.h", "CloudTransport.h", "Ocean.h", "Occluders.h", "Lighting.h", "Scattering.h",
+            "PathTracing.h",
             "Temporal.h", "Film.h", "Defocus.h",
         ] {
             let body = try read(header)
@@ -403,9 +404,17 @@ struct Pipelines {
 
     func pipeline(for model: Model, shadows: Bool, features: RasterFeatures) throws -> MTLRenderPipelineState {
         let isColored = model.vertexColors != nil, isCutout = model.material.alphaCutoff != nil
-        guard shadows || features.geometry.isEmpty else {
+        let isTrimmed = model.visibleBeyond != nil && !shadows
+        guard shadows || (features.geometry.isEmpty && !isTrimmed) else {
+            let vertex =
+                switch (isTrimmed, isColored) {
+                case (false, false): "meshVertex"
+                case (false, true): "coloredMeshVertex"
+                case (true, false): "trimmedMeshVertex"
+                case (true, true): "trimmedColoredMeshVertex"
+                }
             return try specialized.pipeline(
-                isColored ? "coloredMeshVertex" : "meshVertex",
+                vertex,
                 isCutout ? "specializedCutoutFragment" : "specializedGeometryFragment", features.geometry,
                 colors: [.rgba16Float, .rgba16Float, .rgba16Float], depth: true)
         }

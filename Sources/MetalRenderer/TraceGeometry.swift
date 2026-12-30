@@ -161,7 +161,9 @@ struct TraceGeometry {
 }
 
 extension Model {
-    fileprivate var isTraceable: Bool { !isDeformable && vertexColors == nil && material.alphaCutoff == nil }
+    fileprivate var isTraceable: Bool {
+        !isDeformable && vertexColors == nil && material.alphaCutoff == nil && visibleBeyond == nil
+    }
 }
 
 extension Scene {

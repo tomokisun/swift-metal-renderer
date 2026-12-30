@@ -63,20 +63,7 @@ inline float3 swayingRadiance(float3 still, float2 uv, float seconds, float sway
     return float3(room.sample(linearEdge, at).rgb) + float3(sunlit.sample(linearEdge, at).rgb);
 }
 
-inline float3 gridIrradiance(float3 n, const thread float3* sh) {
-    float3 sum = sh[0] * 0.2820947918f;
-    sum += 0.488602512f * (sh[1] * n.x + sh[2] * n.y + sh[3] * n.z);
-    sum += 1.09254843f * (sh[4] * n.x * n.y + sh[5] * n.y * n.z + sh[7] * n.x * n.z);
-    sum += 0.315391565f * sh[6] * (3.f * n.z * n.z - 1.f);
-    sum += 0.546274215f * sh[8] * (n.x * n.x - n.y * n.y);
-    return max(sum, 0.f);
-}
-
-struct PlateLight {
-    float3 diffuse, reflected;
-};
-
-inline PlateLight plateLight(float3 p, float3 n, float3 r, constant Plate& plate, constant float4* coefficients,
+inline LocalLight plateLight(float3 p, float3 n, float3 r, constant Plate& plate, constant float4* coefficients,
                              float3 transmission) {
     uint3 counts = plate.gridCounts;
     uint stride = counts.x * counts.y * counts.z;
@@ -95,9 +82,4 @@ inline PlateLight plateLight(float3 p, float3 n, float3 r, constant Plate& plate
     float3 diffuse = gridIrradiance(n, sh);
     if (any(transmission > 0.f)) diffuse += gridIrradiance(-n, sh) * transmission;
     return {diffuse, gridIrradiance(r, sh)};
-}
-
-inline float reflectionScale(float3 local, float3 around) {
-    float3 luminance = float3(0.2126f, 0.7152f, 0.0722f);
-    return saturate(dot(local, luminance) / max(1.e-6f, dot(around, luminance)));
 }

@@ -455,6 +455,7 @@ public struct Scene {
     public var occluders: [Occluder] = []
     public var bakedLight: BakedLight?
     public var plate: Plate?
+    public var skylightField: SkylightField?
     public var filtersReflections = false
     public var focus: Focus?
     /// An optional volumetric cloud layer.

@@ -60,3 +60,21 @@ inline float4 sampleEnvironment(float2 xi, constant Frame& f, const device float
     float3 dir = float3(x * f.environment.y + z * f.environment.x, y, z * f.environment.y - x * f.environment.x);
     return float4(dir, columns[col].y);
 }
+
+template <typename Coefficients> inline auto gridIrradiance(float3 n, Coefficients sh) {
+    auto sum = sh[0] * 0.2820947918f;
+    sum += 0.488602512f * (sh[1] * n.x + sh[2] * n.y + sh[3] * n.z);
+    sum += 1.09254843f * (sh[4] * n.x * n.y + sh[5] * n.y * n.z + sh[7] * n.x * n.z);
+    sum += 0.315391565f * sh[6] * (3.f * n.z * n.z - 1.f);
+    sum += 0.546274215f * sh[8] * (n.x * n.x - n.y * n.y);
+    return max(sum, 0.f);
+}
+
+struct LocalLight {
+    float3 diffuse, reflected;
+};
+
+inline float reflectionScale(float3 local, float3 around) {
+    float3 luminance = float3(0.2126f, 0.7152f, 0.0722f);
+    return saturate(dot(local, luminance) / max(1.e-6f, dot(around, luminance)));
+}

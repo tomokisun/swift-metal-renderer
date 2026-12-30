@@ -31,7 +31,7 @@ group.transform.rotation = simd_quatf(angle: seconds * 0.4, axis: [0, 1, 0])
 - 透過率の既定値は 0 です。`.leaves` と `.grass` では 0 のときに従来の透過量を使い、透過色だけを変えられます。透過の指定を `metallic` の 0 以外の値、`.skin`、`refractionIndex` と併用すると、描画前に `RenderError.invalidResource` を返します。
 - 接空間法線の緑は正の従法線方向です。メッシュのアップロード時に `normalMap` があれば不足した接線を生成します。後から追加するときは、アップロード前に `try mesh.recalculateTangents()` を呼びます。ミラー UV の継ぎ目は頂点を分けてください。
 - 毎フレーム形が変わるメッシュは `loader.makeDeformableModel(vertices:triangles:material:)` で作ります。`Vertex` を並べたバッファを `Renderer.commandQueue` 上の compute などで書き換え、`Model.revision` を変えると影も描き直します。ラスタライズ専用で、ライブ RT と静止画 RT は `RenderError.invalidTrace` を返します。
-- 頂点ごとの色は `loader.makeVertexColors(_:)` で作り、`Model.vertexColors` に渡します。RGB は材質の色に掛かり、A は既定で無視します。`loader.makeVertexColors(colors, alpha: .skyVisibility)` では、A を空の見える割合（0 で遮蔽、255 で全開）として線形に補間し、ORM の R と掛け合わせます。環境光と板の光の格子に効き、太陽の直射光、点光源、面光源、発光には影響しません。頂点色はラスタライズ専用で、RT は `RenderError.invalidTrace` を返します。
+- 頂点ごとの色は `loader.makeVertexColors(_:)` で作り、`Model.vertexColors` に渡します。RGB は材質の色に掛かり、A は既定で無視します。`loader.makeVertexColors(colors, alpha: .skyVisibility)` では、A を空の見える割合（0 で遮蔽、255 で全開）として線形に補間し、ORM の R と掛け合わせます。通常の環境光と板の光の格子に効き、屋外の `skylightField` では空から直接届く光だけに効きます。太陽の直射光、点光源、面光源、発光には影響しません。頂点色はラスタライズ専用で、RT は `RenderError.invalidTrace` を返します。
 - `Material.alphaCutoff` を設定すると、色画像のアルファが低い部分を面と影の両方から切り抜きます。切り抜きは早期の深度判定を妨げるため、専用パイプラインは設定した材質だけに使います。不透明なモデルの後に並べ、重なる枚数を抑えてください。ラスタライズ専用で、RT は `RenderError.invalidTrace` を返します。
 - 屈折率を設定した閉じたメッシュはレイトレーシングで理想誘電体として描きます。`color` は媒質を単位距離進んだときの透過色です。入れ子の媒質、色収差、粗いガラスの屈折、一般的なアルファ合成は未対応です。
 
@@ -59,6 +59,19 @@ scene.areaLights = [source]
 粗い面に環境マップの硬い縁や点状の光が出るときは `scene.filtersReflections = true` にします。写り込みを粗さに見合う角度でぼかし、粗い面の輪郭が白く光りすぎないように反射率を下げ、1画素より細かい法線の変化を粗さに足し、輪郭で裏を向いた補間法線を視線に直交する向きまで戻します。既定は `false` で、そのときの画素は変わりません。ラスタライズだけに効きます。
 
 被写界深度は `scene.focus = Focus(distance:apertureRadius:)` で付けます。`distance` はピントの合う面までの視線方向の距離、`apertureRadius` は入射瞳の半径で、どちらも世界の単位です。実際のレンズに合わせるときは `Lens` の `apertureRadius` を渡します。半分の解像度でぼかしてから表示の直前に合成し、ぼけの半径は画面の高さの1.8%までです。`nil` のときは描画の回数も画素も変わりません。ラスタライズ専用で、レイトレーサーは `TraceSettings` の絞りを使います。
+
+### 屋外の場所ごとの光
+
+会場の `light.json`、地面の高さ、`sky.bin` と、太陽の方向に合う日の格子を一度読み込みます。空の色や太陽の強さは描画時に変えられます。
+
+```swift
+scene.skylightField = try renderer.loader.loadSkylightField(
+    at: directory, sun: directory.appendingPathComponent("sun-3.bin"))
+```
+
+メモリ上のデータには `makeSkylightField(low:spacing:count:heights:ground:sky:sun:)` を使います。`low` と `count` は X、Z の順で、`heights` は各地点の地面からの高さを昇順に並べます。地面は Z、X 順の Float32、空と日は係数、Y、Z、X 順の RGBA16Float で、いずれも X が最速です。
+
+`.skyVisibility` の頂点 A がある面では、空から直接届く光の割合に A だけを使い、空と日の照り返しは格子から受け取ります。最下段から地面までは最下段の値を使い、格子の外側の1マスで通常の環境光に戻ります。`nil` が既定です。`Plate` と併用すると `RenderError.invalidResource`、RT では `RenderError.invalidTrace` になります。
 
 ## 三つの描画経路
 

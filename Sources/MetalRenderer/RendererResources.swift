@@ -261,8 +261,8 @@ extension MTLDevice {
         var source = try read("Renderer.metal")
         for header in [
             "Shared.h", "Noise.h", "Materials.h", "Environment.h", "ScatteringSky.h", "CloudField.h",
-            "Atmosphere.h", "CloudTransport.h", "Ocean.h", "Occluders.h", "Plate.h", "Lighting.h", "Scattering.h",
-            "PathTracing.h",
+            "Atmosphere.h", "CloudTransport.h", "Ocean.h", "Occluders.h", "Plate.h", "Skylight.h", "Lighting.h",
+            "Scattering.h", "PathTracing.h",
             "Temporal.h", "Film.h", "Defocus.h",
         ] {
             let body = try read(header)
@@ -285,6 +285,7 @@ struct RasterFeatures: OptionSet, Hashable {
     static let plate = Self(rawValue: 1 << 6)
     static let stillShadows = Self(rawValue: 1 << 7)
     static let transmission = Self(rawValue: 1 << 8)
+    static let skylightField = Self(rawValue: 1 << 9)
 
     init(rawValue: UInt32) { self.rawValue = rawValue }
 
@@ -295,13 +296,14 @@ struct RasterFeatures: OptionSet, Hashable {
         if scene.filtersReflections { insert(.filteredReflections) }
         if scene.sun.shadowBlur != nil { insert(.blurredShadows) }
         if scene.plate != nil { insert(.plate) }
+        if scene.skylightField != nil { insert(.skylightField) }
         if !scene.sun.stillShadows.isEmpty { insert(.stillShadows) }
         if scene.models.contains(where: { $0.isVisible && $0.material.usesTransmission }) {
             insert(.transmission)
         }
     }
 
-    var geometry: Self { intersection(.filteredReflections) }
+    var geometry: Self { intersection([.filteredReflections, .skylightField]) }
 
     func geometry(for model: Model) -> Self {
         var result = geometry
@@ -447,9 +449,9 @@ struct Pipelines {
                 case (false, true): "skyGeometryFragment"
                 case (true, true): "skyCutoutFragment"
                 }
-            return try specialized.pipeline(
-                vertex, fragment, geometryFeatures,
-                colors: [.rgba16Float, .rgba16Float, .rgba16Float], depth: true)
+            var formats: [MTLPixelFormat] = [.rgba16Float, .rgba16Float, .rgba16Float]
+            if geometryFeatures.contains(.skylightField) { formats.append(.r16Float) }
+            return try specialized.pipeline(vertex, fragment, geometryFeatures, colors: formats, depth: true)
         }
         return switch (shadows, isCutout, isColored) {
         case (true, false, _): shadow
@@ -464,14 +466,16 @@ struct Pipelines {
 
 struct RenderTargets {
     let albedo, normal, effects, depth, clouds, hdr: MTLTexture
+    let skyVisibility: MTLTexture?
     let quality: RenderQuality
 
-    init(device: MTLDevice, width: Int, height: Int, quality: RenderQuality) throws {
+    init(device: MTLDevice, width: Int, height: Int, quality: RenderQuality, usesSkylight: Bool) throws {
         self.quality = quality
         let divisor = quality.cloudDivisor
         albedo = try device.texture("Albedo + metallic", .rgba16Float, width, height)
         normal = try device.texture("Normal + roughness", .rgba16Float, width, height)
         effects = try device.texture("Emission + specular", .rgba16Float, width, height)
+        skyVisibility = usesSkylight ? try device.texture("Sky visibility", .r16Float, width, height) : nil
         depth = try device.texture("Scene depth", .depth32Float, width, height)
         clouds = try device.texture(
             "Cloud radiance", .rgba16Float, max(1, width / divisor), max(1, height / divisor))

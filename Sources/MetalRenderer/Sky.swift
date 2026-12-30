@@ -56,6 +56,9 @@ final class SkyLookup {
     private var profile: V4?
     private var elevation: Float?
     private var intensity: Float?
+    private var projection: MTLComputePipelineState?
+    private var projectedSun: V3?
+    private(set) var skylight: MTLBuffer?
 
     init(device: MTLDevice) throws {
         zeroIrradiance = try device.buffer(of: Array(repeating: V4.zero, count: 9), label: "Empty SH")
@@ -81,5 +84,34 @@ final class SkyLookup {
         profile = frame.sky
         elevation = frame.sun.y
         intensity = frame.illumination.x
+        projectedSun = nil
+    }
+
+    func projectSkylight(_ uniforms: FrameUniforms, library: MTLLibrary, in command: MTLCommandBuffer) throws {
+        let direction = V3(uniforms.sun.x, uniforms.sun.y, uniforms.sun.z)
+        guard uniforms.environment.w == 0, projectedSun != direction else { return }
+        if projection == nil {
+            guard let function = library.makeFunction(name: "projectSkylight") else {
+                throw RenderError.shader("projectSkylight")
+            }
+            guard let buffer = library.device.makeBuffer(length: 9 * MemoryLayout<V4>.stride, options: .storageModePrivate)
+            else { throw RenderError.allocation("Sky harmonics") }
+            projection = try library.device.makeComputePipelineState(function: function)
+            skylight = buffer
+        }
+        guard let projection, let skylight, let encoder = command.makeComputeCommandEncoder() else {
+            throw RenderError.allocation("Sky harmonics")
+        }
+        var frame = uniforms
+        encoder.label = "Upper hemisphere SH"
+        encoder.setComputePipelineState(projection)
+        encoder.setTexture(texture, index: 0)
+        encoder.setBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 0)
+        encoder.setBuffer(skylight, offset: 0, index: 1)
+        encoder.dispatchThreadgroups(
+            MTLSize(width: 9, height: 1, depth: 1),
+            threadsPerThreadgroup: MTLSize(width: projection.threadExecutionWidth, height: 1, depth: 1))
+        encoder.endEncoding()
+        projectedSun = direction
     }
 }

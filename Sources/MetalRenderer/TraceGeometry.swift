@@ -179,7 +179,8 @@ extension Model {
 
 extension Scene {
     fileprivate var isTraceable: Bool {
-        plate == nil && sun.shadowBlur == nil && sun.stillShadows.isEmpty && models.allSatisfy(\.isTraceable)
+        plate == nil && skylightField == nil && sun.shadowBlur == nil && sun.stillShadows.isEmpty
+            && models.allSatisfy(\.isTraceable)
     }
 }
 

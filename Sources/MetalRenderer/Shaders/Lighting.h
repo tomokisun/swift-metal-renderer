@@ -182,6 +182,23 @@ inline float solarElevationFactor(float height) {
     return 1.42f + 0.45f * saturate(1.f - height);
 }
 
+inline float3 sunlightAtSurface(constant Frame& f) {
+    return f.illumination.x * solarTint(f) * solarElevationFactor(f.sun.y);
+}
+
+inline float3 broadSky(constant Frame& f, texture2d<half> skyMap) {
+    // A four-direction hemisphere quadrature for broad diffuse sky lighting.
+    float3 sky = scatteredLight(float3(0, 1, 0), f, skyMap) * 0.30f;
+    sky += scatteredLight(float3(-0.8f, 0.6f, 0), f, skyMap) * 0.22f;
+    sky += scatteredLight(float3(0.8f, 0.6f, 0), f, skyMap) * 0.22f;
+    sky += scatteredLight(float3(0, 0.38f, -0.925f), f, skyMap) * 0.26f;
+    return min(sky, float3(0.68f)) * 0.86f + float3(0.061f, 0.068f, 0.084f) * f.illumination.x;
+}
+
+inline float3 groundLight(constant Frame& f) {
+    return float3(0.113f, 0.091f, 0.076f) * f.illumination.x;
+}
+
 inline float3 illuminate(float3 n, float3 eye, float3 color, float metal, float rough, float shadow, float ao,
                          float specular, constant Frame& f, texture2d<half> skyMap, constant float4* sh,
                          uint features, float3 transmission) {
@@ -191,13 +208,8 @@ inline float3 illuminate(float3 n, float3 eye, float3 color, float metal, float 
     float3 diffuse = (1.f - saturate(metal)) * color;
     float3 sunlight = f.illumination.x * solarTint(f) * solarElevationFactor(l.y);
     float3 direct = brdf(n, eye, color, metal, rough, l, specular) * shadow * sunlight;
-    // A four-direction hemisphere quadrature for broad diffuse sky lighting.
-    float3 sky = scatteredLight(float3(0, 1, 0), f, skyMap) * 0.30f;
-    sky += scatteredLight(float3(-0.8f, 0.6f, 0), f, skyMap) * 0.22f;
-    sky += scatteredLight(float3(0.8f, 0.6f, 0), f, skyMap) * 0.22f;
-    sky += scatteredLight(float3(0, 0.38f, -0.925f), f, skyMap) * 0.26f;
-    sky = min(sky, float3(0.68f)) * 0.86f + float3(0.061f, 0.068f, 0.084f) * f.illumination.x;
-    float3 ground = float3(0.113f, 0.091f, 0.076f) * f.illumination.x;
+    float3 sky = broadSky(f, skyMap);
+    float3 ground = groundLight(f);
     float3 irradiance = mix(ground, sky, saturate(0.49f * n.y + 0.51f));
     float3 r = reflect(-eye, n);
     float3 env =
@@ -228,18 +240,25 @@ inline float3 illuminate(float3 n, float3 eye, float3 color, float metal, float 
     return direct + indirect;
 }
 
-inline float3 illuminateOnPlate(float3 p, float3 n, float3 eye, float3 color, float metal, float rough,
-                                float shadow, float ao, float specular, constant Frame& f, texture2d<half> around,
-                                constant float4* sh, constant Plate& plate, constant float4* coefficients,
-                                bool filtered, float3 transmission) {
-    float3 sunlight = f.illumination.x * solarTint(f) * solarElevationFactor(f.sun.y);
+inline float3 illuminateLocally(LocalLight light, float3 r, float3 sunlight, float3 n, float3 eye, float3 color,
+                                float metal, float rough, float shadow, float ao, float specular, constant Frame& f,
+                                texture2d<half> around, constant float4* sh, uint features) {
+    bool filtered = features & filteredReflectionsFeature;
     float3 direct = brdf(n, eye, color, metal, rough, f.sun.xyz, specular) * shadow * sunlight;
-    float3 r = reflect(-eye, n);
-    PlateLight light = plateLight(p, n, r, plate, coefficients, transmission);
     float3 reflection = light.reflected;
     if (f.environment.w > 1.5f) {
         float scale = reflectionScale(light.reflected, diffuseEnvironment(r, f, sh));
         reflection = glossyEnvironment(r, rough, light.reflected, f, around, scale, filtered);
+    } else if (features & skylightFieldFeature) {
+        float3 incident = f.environment.rgb, diffuse = incident;
+        if (f.environment.w == 0.f) {
+            float3 ground = groundLight(f);
+            float3 horizon = scatteredLight(float3(r.x, max(r.y, 0.f), r.z), f, around);
+            incident = mix(ground, horizon, smoothstep(-0.07f, 0.045f, r.y));
+            diffuse = mix(ground, broadSky(f, around), saturate(0.49f * r.y + 0.51f));
+        }
+        float scale = reflectionScale(light.reflected, diffuse);
+        reflection = mix(incident * scale, light.reflected, smoothstep(0.6f, 1.f, rough));
     }
     float nv = saturate(dot(n, eye));
     float3 f0 = mix(float3(0.04f * specular), color, saturate(metal));
@@ -276,7 +295,11 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
                                 texture2d<half> plateRoom [[texture(12)]], texture2d<half> plateSun [[texture(13)]],
                                 texture2d<float> plateNearness [[texture(14)]],
                                 texture2d<half> plateShade [[texture(15)]],
-                                texture2d<half> plateGate [[texture(16)]]) {
+                                texture2d<half> plateGate [[texture(16)]],
+                                constant SkylightGrid& grid [[buffer(14)]], constant float* heights [[buffer(15)]],
+                                constant float4* upper [[buffer(16)]], texture2d<float> ground [[texture(17)]],
+                                texture3d<half> skyField [[texture(18)]], texture3d<half> sunField [[texture(19)]],
+                                texture2d<half> skyVisibility [[texture(20)]]) {
     float2 uv = in.uv;
     bool isParallel = Raster::features() & parallelProjectionFeature;
     float3 v = isParallel ? f.forward.xyz : viewRay(uv, f);
@@ -336,16 +359,37 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
             ao = min(ao, materialAO * open);
         }
         float3 transmission = thin.backOnly ? thin.tint * thin.amount : float3(0.f);
-        if (Raster::features() & plateFeature) {
-            col = illuminateOnPlate(p, n, -ray, a.xyz, a.w, surface.w, shadow, ao, fx.w, f, skyMap, sh, plate,
-                                    gridCoefficients, Raster::features() & filteredReflectionsFeature, transmission) +
-                  fx.rgb;
+        if (Raster::features() & (plateFeature | skylightFieldFeature)) {
+            float3 sunlight = sunlightAtSurface(f);
+            float3 r = reflect(ray, n);
+            float weight = 1.f, globalAO = ao;
+            LocalLight light;
+            if (Raster::features() & plateFeature) {
+                light = plateLight(p, n, r, plate, gridCoefficients, transmission);
+            } else {
+                SkylightLocation at = skylightLocation(p, grid, heights, ground);
+                float vertexVisibility = float(skyVisibility.sample(pointEdge, uv).r);
+                if (vertexVisibility >= 0.f) globalAO *= vertexVisibility;
+                weight = at.weight;
+                if (weight > 0.f)
+                    light = fieldLight(at.position, n, r, transmission, vertexVisibility, sunlight, f, upper,
+                                       skyField, sunField);
+            }
+            if (weight > 0.f)
+                col = illuminateLocally(light, r, sunlight, n, -ray, a.xyz, a.w, surface.w, shadow, ao, fx.w, f,
+                                        skyMap, sh, Raster::features());
+            if (weight < 1.f) {
+                float3 global = illuminate(n, -ray, a.xyz, a.w, surface.w, shadow, globalAO, fx.w, f, skyMap, sh,
+                                           Raster::features(), transmission);
+                col = mix(global, col, weight);
+            }
+            col += fx.rgb;
         } else {
             col = illuminate(n, -ray, a.xyz, a.w, surface.w, shadow, ao, fx.w, f, skyMap, sh, Raster::features(),
                              transmission) + fx.rgb;
         }
         if ((Raster::features() & transmissionFeature) && thin.receives(n, f.sun.xyz)) {
-            float3 sunlight = f.illumination.x * solarTint(f) * solarElevationFactor(f.sun.y);
+            float3 sunlight = sunlightAtSurface(f);
             col += thin.light(a.xyz, -ray, f.sun.xyz) * shadow * sunlight;
         }
         for (uint i = 0; i < counts.x; ++i) {

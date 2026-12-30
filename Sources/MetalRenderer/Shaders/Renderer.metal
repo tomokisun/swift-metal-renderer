@@ -11,6 +11,7 @@ using namespace metal;
 #include "Ocean.h"
 #include "Occluders.h"
 #include "Plate.h"
+#include "Skylight.h"
 #include "Lighting.h"
 
 vertex Screen fullscreen(uint i [[vertex_id]]) {

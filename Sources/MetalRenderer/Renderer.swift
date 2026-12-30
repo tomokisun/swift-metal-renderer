@@ -110,6 +110,9 @@ public final class Renderer {
             else { throw RenderError.invalidLights }
         }
         guard scene.focus?.isValid ?? true else { throw RenderError.invalidResource }
+        if let field = scene.skylightField {
+            guard scene.plate == nil, field.isValid(on: device) else { throw RenderError.invalidResource }
+        }
         if let plate = scene.plate {
             guard scene.ocean == nil, scene.clouds == nil, plate.isValid(on: device) else {
                 throw RenderError.invalidResource
@@ -194,8 +197,12 @@ public final class Renderer {
         guard scene.plate?.lens.matchesEye(of: camera) ?? true else { throw RenderError.invalidResource }
         try validate(scene)
         let w = output.width, h = output.height
-        if targets?.hdr.width != w || targets?.hdr.height != h || targets?.quality != quality {
-            targets = try RenderTargets(device: device, width: w, height: h, quality: quality)
+        let usesSkylight = scene.skylightField != nil
+        if targets?.hdr.width != w || targets?.hdr.height != h || targets?.quality != quality
+            || (targets?.skyVisibility != nil) != usesSkylight
+        {
+            targets = try RenderTargets(
+                device: device, width: w, height: h, quality: quality, usesSkylight: usesSkylight)
         }
         if shadow?.width != quality.shadowSize {
             shadowHistory = nil
@@ -210,11 +217,14 @@ public final class Renderer {
             mode: mode, quality: quality)
 
         try sky.update(frame, pipeline: pipelines.sky, in: command)
+        if usesSkylight {
+            try sky.projectSkylight(frame, library: pipelines.library, in: command)
+        }
         let skyTexture = scene.environmentMap?.image ?? sky.texture
         let (shape, probes) = try cloudField.textures(for: scene.clouds, frame: frame, renderer: self, in: command)
         let waterFlux = try waterLight.texture(frame: frame, renderer: self, command: command)
         func pass(
-            _ name: String, _ pipeline: MTLRenderPipelineState, colors: [MTLTexture],
+            _ name: String, _ pipeline: MTLRenderPipelineState?, colors: [MTLTexture],
             depth: MTLTexture? = nil, clearDepth: Double = 0
         ) throws -> MTLRenderCommandEncoder {
             let desc = MTLRenderPassDescriptor()
@@ -234,7 +244,7 @@ public final class Renderer {
                 throw RenderError.allocation(name)
             }
             encoder.label = name
-            encoder.setRenderPipelineState(pipeline)
+            if let pipeline { encoder.setRenderPipelineState(pipeline) }
             let length = MemoryLayout<FrameUniforms>.stride
             encoder.setVertexBytes(&frame, length: length, index: 0)
             encoder.setFragmentBytes(&frame, length: length, index: 0)
@@ -255,7 +265,7 @@ public final class Renderer {
                 encoder.setFragmentTexture(noise.slopes, index: 2)
                 if mode == .wireframe { encoder.setTriangleFillMode(.lines) }
             }
-            var pipeline = shadows ? pipelines.shadow : pipelines.geometry
+            var pipeline: MTLRenderPipelineState? = shadows ? pipelines.shadow : nil
             for model in scene.models where shadows ? model.castsShadow : model.isVisible {
                 let required = try pipelines.pipeline(for: model, shadows: shadows, features: features)
                 if required !== pipeline {
@@ -320,10 +330,9 @@ public final class Renderer {
             try drawModels(
                 pass("Sun shadows", pipelines.shadow, colors: [], depth: shadow, clearDepth: 1), shadows: true)
         }
-        try drawModels(
-            pass(
-                "Opaque surfaces", pipelines.geometry, colors: [t.albedo, t.normal, t.effects], depth: t.depth),
-            shadows: false)
+        var surfaces = [t.albedo, t.normal, t.effects]
+        if let visibility = t.skyVisibility { surfaces.append(visibility) }
+        try drawModels(pass("Opaque surfaces", nil, colors: surfaces, depth: t.depth), shadows: false)
         if scene.clouds != nil && mode == .shaded {
             let encoder = try pass("Volume integration", pipelines.clouds, colors: [t.clouds])
             encoder.setFragmentBuffer(cloudField.network, offset: 0, index: 1)
@@ -351,6 +360,12 @@ public final class Renderer {
             }
         }
         scene.plate?.bind(to: lighting)
+        if let field = scene.skylightField {
+            field.bind(to: lighting)
+            lighting.setFragmentTexture(t.skyVisibility, index: 20)
+            lighting.setFragmentBuffer(
+                scene.environmentMap?.skylight ?? sky.skylight ?? sky.zeroIrradiance, offset: 0, index: 16)
+        }
         if var blur = scene.sun.shadowBlur {
             lighting.setFragmentBytes(&blur, length: MemoryLayout<ShadowBlur>.stride, index: 8)
         }

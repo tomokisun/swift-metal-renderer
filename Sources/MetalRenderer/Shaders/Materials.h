@@ -332,12 +332,18 @@ inline uint decodeTransmissionIndex(float3 code) {
 }
 
 template <typename Raster, typename Tint>
-inline Surface rasterSurface(MeshVarying<Tint> v, constant Draw& d, constant uint& transmissionIndex,
+inline typename Raster::Output rasterSurface(MeshVarying<Tint> v, constant Draw& d, constant uint& transmissionIndex,
                              texture2d<half> map, texture2d<half> paint, texture2d<half> slopes,
                              texture2d<half> normalMap, texture2d<half> surfaceMap, bool front) {
     Varying point = {v.clip, v.world, v.normal, v.tint.rgb, v.uv, v.tangent};
     Surface s = evaluateSurface(point, d.color, d.params, d.maps, map, paint, slopes, normalMap, surfaceMap, front);
-    if constexpr (is_same<Tint, float4>::value) s.effects.x = half(float(s.effects.x) * saturate(v.tint.a));
+    half skyVisibility = -1.h;
+    if constexpr (is_same<Tint, float4>::value) {
+        if (Raster::features() & skylightFieldFeature)
+            skyVisibility = half(saturate(v.tint.a));
+        else
+            s.effects.x = half(float(s.effects.x) * saturate(v.tint.a));
+    }
     if (Raster::features() & filteredReflectionsFeature)
         s.normal.w = roughnessCoveringNormals(s.normal.w, s.normal.xyz);
     // Encode AO in the length of the normal, preserving precision and a
@@ -349,11 +355,14 @@ inline Surface rasterSurface(MeshVarying<Tint> v, constant Draw& d, constant uin
     } else {
         s.effects = half4(d.optics);
     }
-    return s;
+    if constexpr (is_same<typename Raster::Output, Surface>::value)
+        return s;
+    else
+        return {s, skyVisibility};
 }
 
 template <typename Raster, typename Tint = float3>
-fragment Surface geometryFragment(MeshVarying<Tint> v [[stage_in]], constant Draw& d [[buffer(1)]],
+fragment typename Raster::Output geometryFragment(MeshVarying<Tint> v [[stage_in]], constant Draw& d [[buffer(1)]],
                                   constant uint& transmissionIndex [[buffer(3)]],
                                   texture2d<half> map [[texture(0)]], texture2d<half> paint [[texture(1)]],
                                   texture2d<half> slopes [[texture(2)]], texture2d<half> normalMap [[texture(3)]],
@@ -363,12 +372,13 @@ fragment Surface geometryFragment(MeshVarying<Tint> v [[stage_in]], constant Dra
 
 using GeometryFragment = decltype(geometryFragment<PlainRaster>);
 template [[host_name("geometryFragment")]] fragment GeometryFragment geometryFragment<PlainRaster>;
-template [[host_name("specializedGeometryFragment")]] fragment GeometryFragment geometryFragment<SpecializedRaster>;
+template [[host_name("specializedGeometryFragment")]] fragment decltype(geometryFragment<SpecializedRaster>)
+    geometryFragment<SpecializedRaster>;
 template [[host_name("skyGeometryFragment")]] fragment decltype(geometryFragment<SpecializedRaster, float4>)
     geometryFragment<SpecializedRaster, float4>;
 
 template <typename Raster, typename Tint = float3>
-fragment Surface cutoutFragment(MeshVarying<Tint> v [[stage_in]], constant Draw& d [[buffer(1)]],
+fragment typename Raster::Output cutoutFragment(MeshVarying<Tint> v [[stage_in]], constant Draw& d [[buffer(1)]],
                                 constant uint& transmissionIndex [[buffer(3)]],
                                 constant float& cutoff [[buffer(2)]], texture2d<half> map [[texture(0)]],
                                 texture2d<half> paint [[texture(1)]], texture2d<half> slopes [[texture(2)]],
@@ -380,7 +390,8 @@ fragment Surface cutoutFragment(MeshVarying<Tint> v [[stage_in]], constant Draw&
 
 using CutoutFragment = decltype(cutoutFragment<PlainRaster>);
 template [[host_name("cutoutFragment")]] fragment CutoutFragment cutoutFragment<PlainRaster>;
-template [[host_name("specializedCutoutFragment")]] fragment CutoutFragment cutoutFragment<SpecializedRaster>;
+template [[host_name("specializedCutoutFragment")]] fragment decltype(cutoutFragment<SpecializedRaster>)
+    cutoutFragment<SpecializedRaster>;
 template [[host_name("skyCutoutFragment")]] fragment decltype(cutoutFragment<SpecializedRaster, float4>)
     cutoutFragment<SpecializedRaster, float4>;
 

@@ -12,6 +12,7 @@ public struct EnvironmentMap {
     let image: MTLTexture
     let distribution: MTLBuffer
     let irradiance: MTLBuffer
+    let skylight: MTLBuffer
 }
 
 extension MeshLoader {
@@ -89,6 +90,7 @@ extension MeshLoader {
         var weights = [Double](repeating: 0, count: w)
         var sums = [Double](repeating: 0, count: h)
         var coefficients = [SIMD3<Double>](repeating: .zero, count: 9)
+        var upper = coefficients
         var total = 0.0
         for y in 0..<h {
             let cosA = cos(Double.pi * Double(y) / Double(h))
@@ -105,14 +107,16 @@ extension MeshLoader {
                 weights[x] = value
                 subtotal += value * solidAngle
                 let phi = 2 * Double.pi * ((Double(x) + 0.5) / Double(w) - 0.5)
-                let nx = r * sin(phi), nz = -r * cos(phi)
                 // Real spherical harmonics convolved with the clamped cosine kernel / pi.
-                let basis = [
-                    0.2820947918, 0.325735008 * nx, 0.325735008 * ny, 0.325735008 * nz,
-                    0.273137107 * nx * ny, 0.273137107 * ny * nz, 0.07884789 * (3 * nz * nz - 1),
-                    0.273137107 * nx * nz, 0.136568554 * (nx * nx - ny * ny),
-                ]
+                let basis = diffuseBasis(x: r * sin(phi), y: ny, z: -r * cos(phi))
                 for k in basis.indices { coefficients[k] += color * (basis[k] * solidAngle) }
+                if 2 * (y + 1) <= h && w >= 16 && h >= 16 {
+                    for k in basis.indices { upper[k] += color * (basis[k] * solidAngle) }
+                } else if 2 * y < h {
+                    integrateSkyCell(
+                        color, azimuth: phi, verticalRange: max(0, cosB)...cosA,
+                        width: w, height: h, into: &upper)
+                }
             }
             var prefix = 0.0
             for x in 0..<w {
@@ -129,7 +133,34 @@ extension MeshLoader {
         if let error = command.error { throw RenderError.execution(error.localizedDescription) }
         return try EnvironmentMap(
             image: image, distribution: device.buffer(of: table, label: "Environment CDF"),
-            irradiance: device.buffer(of: sh, label: "Diffuse SH"))
+            irradiance: device.buffer(of: sh, label: "Diffuse SH"),
+            skylight: device.buffer(of: upper.map { V4(V3($0), 0) }, label: "Upper hemisphere SH"))
+    }
+
+    private func integrateSkyCell(
+        _ color: SIMD3<Double>, azimuth: Double, verticalRange: ClosedRange<Double>,
+        width: Int, height: Int, into upper: inout [SIMD3<Double>]
+    ) {
+        let across = max(1, 32 / width), down = max(1, 32 / height)
+        let angle = 2 * Double.pi / Double(width * across)
+        let step = (verticalRange.upperBound - verticalRange.lowerBound) / Double(down)
+        for j in 0..<down {
+            let y = verticalRange.upperBound - (Double(j) + 0.5) * step
+            let radius = sqrt(1 - y * y)
+            for i in 0..<across {
+                let a = azimuth + (Double(i) + 0.5 - Double(across) / 2) * angle
+                let basis = diffuseBasis(x: radius * sin(a), y: y, z: -radius * cos(a))
+                for k in basis.indices { upper[k] += color * (basis[k] * angle * step) }
+            }
+        }
+    }
+
+    private func diffuseBasis(x: Double, y: Double, z: Double) -> [Double] {
+        [
+            0.2820947918, 0.325735008 * x, 0.325735008 * y, 0.325735008 * z,
+            0.273137107 * x * y, 0.273137107 * y * z, 0.07884789 * (3 * z * z - 1),
+            0.273137107 * x * z, 0.136568554 * (x * x - y * y),
+        ]
     }
 }
 

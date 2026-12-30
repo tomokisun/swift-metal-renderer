@@ -97,7 +97,7 @@ inline float3 bouncedOcclusion(float open, float3 color) {
 
 inline float3 reflectedLobe(FurSurface s, FurLobe lobe, constant Frame& f, texture2d<half> around, float3 even,
                             float scale) {
-    constexpr uint count = 64;
+    constexpr uint count = 16;
     float3 stretched = float3(s.view.xy * lobe.width, s.view.z + lobe.slope * s.view.x);
     float area = 0.5f * (stretched.z + length(stretched));
     float3 pole = normalize(stretched), sum = 0.f;

@@ -134,3 +134,7 @@ Examples/render-previews.sh
 ```
 
 [koher さんの作例](https://x.com/koher/status/2136308081277772226) と [Swift・Metal だけで構成する方針](https://x.com/koher/status/2130100636310192505) を参考にしました。雲の照明は [Kyle McDonald 氏の Neural Clouds](https://kylemcdonald.github.io/neural-clouds/) を参考に、独自の雲密度で学習しました。
+
+## ライセンス
+
+[MIT License](LICENSE) です。`Sources/LandscapeScenes/Surfaces/` の表面素材は Poly Haven の CC0 素材で、[出典の一覧](Docs/SurfaceAssets.json)にまとめています。

@@ -53,6 +53,22 @@ struct FilteredReflectionTests {
         #expect(penumbra(soft) == penumbra(sharp))
     }
 
+    @Test func roughBlackBallLosesItsPaleRim() throws {
+        let sky = try renderer.loader.makeEnvironment(
+            pixels: Array(repeating: [1, 1, 1], count: 64 * 32), width: 64, height: 32)
+        let ball = try renderer.makeModel(
+            mesh: .sphere(radius: 1), material: Material(color: [0.01, 0.01, 0.01], roughness: 0.75))
+        func rim(isFiltered: Bool) throws -> Int {
+            let shown = try levels([ball], isFiltered: isFiltered) {
+                $0.environmentMap = sky
+                $0.exposure = -1
+            }
+            let middle = 64 * 128 + 64
+            return (shown[middle + 30..<middle + 44].max() ?? 0) - shown[middle]
+        }
+        #expect(try rim(isFiltered: true) * 3 < rim(isFiltered: false))
+    }
+
     @Test func flatFloorUnderAPlainSkyKeepsItsPixels() throws {
         let floor = try renderer.makeModel(
             mesh: .box(size: [20, 1, 20]), material: Material(color: [0.5, 0.5, 0.5], roughness: 0.7),

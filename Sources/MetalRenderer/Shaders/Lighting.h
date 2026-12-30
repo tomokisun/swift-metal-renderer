@@ -74,6 +74,13 @@ inline float3 glossyEnvironment(float3 r, float rough, float3 irradiance, consta
     return mix(blurred, irradiance, smoothstep(0.6f, 1.f, rough));
 }
 
+// https://www.unrealengine.com/en-US/blog/physically-based-shading-on-mobile
+inline float3 glossyReflectance(float3 f0, float rough, float nv) {
+    float4 r = rough * float4(-1.f, -0.0275f, -0.572f, 0.022f) + float4(1.f, 0.0425f, 1.04f, -0.04f);
+    float grazing = min(r.x * r.x, exp2(-9.28f * nv)) * r.x + r.y;
+    return f0 * (r.z - 1.04f * grazing) + max(0.f, r.w + 1.04f * grazing);
+}
+
 inline float3 illuminate(float3 n, float3 eye, float3 color, float metal, float rough, float shadow, float ao,
                          float specular, constant Frame& f, texture2d<half> skyMap, constant float4* sh,
                          uint features) {
@@ -98,12 +105,14 @@ inline float3 illuminate(float3 n, float3 eye, float3 color, float metal, float 
     float3 reflected = (f0 + (max(float3(1.f - rough), f0) - f0) * pow5(1.f - nv)) * env * (1.f - 0.5f * rough);
     if (f.environment.w > 1.5f) {
         irradiance = diffuseEnvironment(n, f, sh);
-        float level = rough * rough * float(skyMap.get_num_mip_levels() - 1);
-        float3 mirrored = features & filteredReflectionsFeature
-                              ? glossyEnvironment(r, rough, diffuseEnvironment(r, f, sh), f, skyMap)
-                              : environmentRadiance(r, f, skyMap, level);
-        reflected =
-            (f0 + (max(float3(1.f - rough), f0) - f0) * pow5(1.f - nv)) * mirrored * (1.f - 0.5f * rough);
+        if (features & filteredReflectionsFeature) {
+            reflected = glossyReflectance(f0, rough, nv) *
+                        glossyEnvironment(r, rough, diffuseEnvironment(r, f, sh), f, skyMap);
+        } else {
+            float level = rough * rough * float(skyMap.get_num_mip_levels() - 1);
+            reflected = (f0 + (max(float3(1.f - rough), f0) - f0) * pow5(1.f - nv)) *
+                        environmentRadiance(r, f, skyMap, level) * (1.f - 0.5f * rough);
+        }
     } else if (f.environment.w > 0.f) {
         irradiance = f.environment.rgb;
         reflected = f0 * f.environment.rgb;

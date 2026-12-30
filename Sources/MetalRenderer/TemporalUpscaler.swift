@@ -34,7 +34,7 @@ public final class TemporalUpscaler {
     public let output: SIMD2<Int>
     public private(set) var frameIndex = 0
     public private(set) var jitter = SIMD2<Float>.zero
-    public var textureBias: Float
+    let textureBias: Float
     var focused: MTLTexture?
 
     let motion, reactive, foremost: MTLTexture

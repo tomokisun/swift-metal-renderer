@@ -68,7 +68,6 @@ struct TemporalUpscalerTests {
                 .waitUntilCompleted()
         }
         let settled = error(greens(upscaled), fine), single = error(greens(whole), fine)
-        print("settled \(settled) full \(single)")
         #expect(settled < single)
     }
 
@@ -84,7 +83,6 @@ struct TemporalUpscalerTests {
         try renderer.render(scene, camera: camera(), time: 0, to: whole).waitUntilCompleted()
         let fine = try reference(scene, camera())
         let settled = error(greens(upscaled), fine), single = error(greens(whole), fine)
-        print("step \(step) pixels \(length(place([0, 0.5, 0], from: camera()) - place([0, 0.5, 0], from: camera(step)))) settled \(settled) full \(single)")
         #expect(settled < single)
     }
 

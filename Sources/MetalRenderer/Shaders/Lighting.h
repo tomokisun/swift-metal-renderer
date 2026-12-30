@@ -16,6 +16,44 @@ inline float visibility(float3 p, float3 normal, constant Frame& f, depth2d<floa
     return mix(1.f, value * 0.125f, fade);
 }
 
+struct ShadowBlur {
+    float metersPerMeterOfDrop, widestMeters;
+};
+
+inline float blurredVisibility(float3 p, float3 normal, float2 position, constant Frame& f,
+                               constant ShadowBlur& blur, depth2d<float> shadow) {
+    constexpr sampler compare(coord::normalized, address::clamp_to_edge, filter::linear, compare_func::less_equal);
+    float extent = f.atmosphere.z, texel = 1.f / float(shadow.get_width()), facing = dot(normal, f.sun.xyz);
+    float3 offset = normal * (extent * texel * (1.7f - 1.3f * saturate(facing)));
+    float3 clip = (f.shadowMatrix * float4(p + offset, 1.f)).xyz;
+    float2 uv = float2(0.5f, -0.5f) * clip.xy + 0.5f;
+    float fade = 1.f - smoothstep(0.92f, 1.f, max(abs(clip.x), abs(clip.y)));
+    if (fade <= 0.f || clip.z <= 0.f || clip.z >= 1.f) return 1.f;
+    float2 lean = (f.shadowMatrix * float4(normal, 0.f)).xy * (0.25f / max(0.2f, facing));
+    float bias = 0.13f * texel, turn = interleaved(position) * 2.f * pi;
+    float drop = 0.f, blockers = 0.f;
+    for (int i = 0; i < 8; ++i) {
+        float a = float(i) * 2.39996f + turn;
+        float2 meters = float2(cos(a), sin(a)) * (blur.widestMeters * sqrt((float(i) + 0.5f) / 8.f));
+        float surface = clip.z + dot(lean, meters);
+        float above = surface - bias - shadow.sample(pointEdge, uv + float2(0.5f, -0.5f) * meters / extent);
+        if (above <= 0.f) continue;
+        drop += above * 4.f * extent;
+        blockers += 1.f;
+    }
+    if (blockers == 0.f) return 1.f;
+    float narrowest = 3.4f * texel * extent;
+    float radius = clamp(drop / blockers * blur.metersPerMeterOfDrop, narrowest, max(narrowest, blur.widestMeters));
+    float value = 0.f;
+    for (int i = 0; i < 16; ++i) {
+        float a = float(i) * 2.39996f + turn;
+        float2 meters = float2(cos(a), sin(a)) * (radius * sqrt((float(i) + 0.5f) / 16.f));
+        value += shadow.sample_compare(compare, uv + float2(0.5f, -0.5f) * meters / extent,
+                                       clip.z + dot(lean, meters) - bias);
+    }
+    return mix(1.f, value / 16.f, fade);
+}
+
 inline float ambientOcclusion(float2 uv, float3 p, float3 n, float z, constant Frame& f, depth2d<float> depth) {
     float2 pixel = float2(f.right.w, f.up.w);
     float radius = max(0.0001f, z * length(f.up.xyz) * 0.069f);
@@ -132,6 +170,7 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
                                 constant OccluderRecord* bodies [[buffer(5)]],
                                 constant float4* capsules [[buffer(6)]],
                                 constant uint& bodyCount [[buffer(7)]],
+                                constant ShadowBlur& shadowBlur [[buffer(8)]],
                                 texture2d<half> albedo [[texture(0)]], texture2d<half> normals [[texture(1)]],
                                 depth2d<float> depth [[texture(2)]], depth2d<float> shadowMap [[texture(3)]],
                                 texture2d<half> clouds [[texture(4)]], texture2d<half> map [[texture(5)]],
@@ -163,7 +202,9 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
         float4 surface = float4(normals.sample(pointEdge, uv));
         n = safeNormalize(surface.xyz);
         if (Raster::features() & filteredReflectionsFeature) n = facingViewer(n, ray);
-        shadow = visibility(p, n, f, shadowMap);
+        shadow = Raster::features() & blurredShadowsFeature
+                     ? blurredVisibility(p, n, in.position.xy, f, shadowBlur, shadowMap)
+                     : visibility(p, n, f, shadowMap);
         shadow *= cloudShadow(p, f, probes);
         float materialAO = saturate(2.f * length(surface.xyz) - 1.f);
         float ao = materialAO * ambientOcclusion(uv, relative, n, z, f, depth);

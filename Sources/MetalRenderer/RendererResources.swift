@@ -258,6 +258,7 @@ struct RasterFeatures: OptionSet, Hashable {
     static let occluders = Self(rawValue: 1 << 0)
     static let filteredReflections = Self(rawValue: 1 << 1)
     static let defocus = Self(rawValue: 1 << 2)
+    static let blurredShadows = Self(rawValue: 1 << 3)
 
     init(rawValue: UInt32) { self.rawValue = rawValue }
 
@@ -265,6 +266,7 @@ struct RasterFeatures: OptionSet, Hashable {
         self = []
         if scene.occluders.contains(where: { !$0.capsules.isEmpty }) { insert(.occluders) }
         if scene.filtersReflections { insert(.filteredReflections) }
+        if scene.sun.shadowBlur != nil { insert(.blurredShadows) }
     }
 
     var geometry: Self { intersection(.filteredReflections) }

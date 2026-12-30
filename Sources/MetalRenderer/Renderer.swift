@@ -100,7 +100,7 @@ public final class Renderer {
             scene.sun.intensity >= 0, scene.sun.intensity.isFinite, scene.sun.azimuth.isFinite,
             scene.sun.elevation.isFinite, scene.sun.shadowRadius.isFinite, scene.sun.shadowRadius > 0,
             scene.sun.angularRadius.isFinite, scene.sun.angularRadius >= 0, scene.sun.angularRadius < 90,
-            length_squared(scene.sun.shadowCenter).isFinite
+            length_squared(scene.sun.shadowCenter).isFinite, scene.sun.shadowBlur?.isValid ?? true
         else { throw RenderError.invalidLights }
         if let haze = scene.hazeColor {
             guard length_squared(haze.awayFromSun).isFinite, length_squared(haze.towardSun).isFinite,
@@ -312,6 +312,9 @@ public final class Renderer {
         let lighting = try pass(
             "Deferred lighting", pipelines.lighting(features), colors: [t.hdr])
         if !bodies.isEmpty { bind(bodies, to: lighting) }
+        if var blur = scene.sun.shadowBlur {
+            lighting.setFragmentBytes(&blur, length: MemoryLayout<ShadowBlur>.stride, index: 8)
+        }
         var counts = SIMD2<UInt32>(UInt32(scene.lights.count), UInt32(scene.areaLights.count))
         lighting.setFragmentBytes(&counts, length: MemoryLayout<SIMD2<UInt32>>.stride, index: 2)
         var panels = [V4]()

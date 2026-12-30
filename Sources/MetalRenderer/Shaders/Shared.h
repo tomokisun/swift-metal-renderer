@@ -66,6 +66,7 @@ constant uint rasterFeatures [[function_constant(1)]];
 constant uint occludersFeature = 1u << 0;
 constant uint filteredReflectionsFeature = 1u << 1;
 constant uint defocusFeature = 1u << 2;
+constant uint blurredShadowsFeature = 1u << 3;
 
 struct PlainRaster {
     static uint features() {

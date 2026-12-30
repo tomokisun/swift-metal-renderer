@@ -2,6 +2,20 @@ import Metal
 import simd
 import Foundation
 
+public struct ShadowBlur: Equatable, Sendable {
+    public var metersPerMeterOfDrop: Float
+    public var widestMeters: Float
+
+    public init(metersPerMeterOfDrop: Float, widestMeters: Float) {
+        self.metersPerMeterOfDrop = metersPerMeterOfDrop
+        self.widestMeters = widestMeters
+    }
+
+    var isValid: Bool {
+        metersPerMeterOfDrop.isFinite && metersPerMeterOfDrop >= 0 && widestMeters.isFinite && widestMeters > 0
+    }
+}
+
 /// A directional light. Elevation is measured above the horizon.
 public struct Sun: Sendable {
     /// The angle in degrees from +Z toward +X.
@@ -16,6 +30,7 @@ public struct Sun: Sendable {
     public var shadowCenter: SIMD3<Float>
     /// Half the width of the shadow map in world units.
     public var shadowRadius: Float
+    public var shadowBlur: ShadowBlur?
     /// The direction from a surface toward the light.
     public var direction: SIMD3<Float> {
         let a = azimuth * (.pi / 180)

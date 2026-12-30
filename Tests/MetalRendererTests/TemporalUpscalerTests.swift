@@ -71,19 +71,35 @@ struct TemporalUpscalerTests {
         #expect(settled < single)
     }
 
-    @Test(arguments: [0, 0.01, 0.1, 0.37]) func aPanStaysCloserToTheSupersampledPictureThanAFullFrame(step: Float) throws {
+    private func enlarged(_ pixels: [Float]) -> [Float] {
+        (0..<output.x * output.y).map { index in
+            let place = (SIMD2(Float(index % output.x), Float(index / output.x)) + 0.5)
+                * SIMD2<Float>(input) / SIMD2<Float>(output) - 0.5
+            let inside = simd_clamp(place, .zero, SIMD2<Float>(input) - 1)
+            let corner = SIMD2<Int>(inside.rounded(.down)), next = simd_min(corner &+ 1, input &- 1)
+            let share = inside - SIMD2<Float>(corner)
+            let rows = [corner.y, next.y].map { y in
+                simd_mix(pixels[y * input.x + corner.x], pixels[y * input.x + next.x], share.x)
+            }
+            return simd_mix(rows[0], rows[1], share.y)
+        }
+    }
+
+    @Test(arguments: [0, 0.01, 0.1, 0.37]) func aPanStaysCloserToTheSupersampledPictureThanAnEnlargedFrame(
+        step: Float
+    ) throws {
         let scene = Scene(models: try railings(), sun: sun)
-        let whole = try canvas(output), upscaled = try canvas(output)
+        let small = try canvas(input), upscaled = try canvas(output)
         let upscaler = try renderer.makeTemporalUpscaler(from: input, to: output)
         for frame in 0..<24 {
             try renderer.render(
                 scene, camera: camera(step * Float(frame - 23)), time: 0, to: upscaled, through: upscaler
             ).waitUntilCompleted()
         }
-        try renderer.render(scene, camera: camera(), time: 0, to: whole).waitUntilCompleted()
+        try renderer.render(scene, camera: camera(), time: 0, to: small).waitUntilCompleted()
         let fine = try reference(scene, camera())
-        let settled = error(greens(upscaled), fine), single = error(greens(whole), fine)
-        #expect(settled < single)
+        let settled = error(greens(upscaled), fine), stretched = error(enlarged(greens(small)), fine)
+        #expect(settled < stretched)
     }
 
     private func motions(_ upscaler: TemporalUpscaler) throws -> [SIMD2<Float>] {

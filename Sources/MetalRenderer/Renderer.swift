@@ -18,6 +18,8 @@ public final class Renderer {
     var diffusionPyramid: MTLTexture?
     var halo: MTLTexture?
     private var openness: MTLTexture?
+    public private(set) var matte: MTLTexture?
+    public var depth: MTLTexture? { targets?.depth }
 
     let queue: MTLCommandQueue
     let pipelines: Pipelines
@@ -230,7 +232,7 @@ public final class Renderer {
         let (shape, probes) = try cloudField.textures(for: scene.clouds, frame: frame, renderer: self, in: command)
         let waterFlux = try waterLight.texture(frame: frame, renderer: self, command: command)
         func pass(
-            _ name: String, _ pipeline: MTLRenderPipelineState?, colors: [MTLTexture],
+            _ name: String, _ pipeline: MTLRenderPipelineState?, colors: [MTLTexture?],
             depth: MTLTexture? = nil, clearDepth: Double = 0
         ) throws -> MTLRenderCommandEncoder {
             let desc = MTLRenderPassDescriptor()
@@ -282,6 +284,10 @@ public final class Renderer {
                 if mode == .wireframe { encoder.setTriangleFillMode(.lines) }
             }
             var pipeline: MTLRenderPipelineState? = shadows ? pipelines.shadow : nil
+            if !shadows {
+                var unmarked = SIMD2<Float>.zero
+                encoder.setFragmentBytes(&unmarked, length: MemoryLayout<SIMD2<Float>>.stride, index: 4)
+            }
             for model in scene.models where shadows ? model.castsShadow : model.isVisible {
                 let required = try pipelines.pipeline(for: model, shadows: shadows, features: features)
                 if required !== pipeline {
@@ -318,6 +324,10 @@ public final class Renderer {
                         encoder.setFragmentBytes(&index, length: MemoryLayout<UInt32>.stride, index: 3)
                     }
                     encoder.setFragmentBytes(&draw, length: length, index: 1)
+                    if features.contains(.matte) {
+                        var mark = model.matte.map { SIMD2($0.coverage, $0.looseness) } ?? .zero
+                        encoder.setFragmentBytes(&mark, length: MemoryLayout<SIMD2<Float>>.stride, index: 4)
+                    }
                     encoder.setFragmentTexture(model.material.texture ?? noise.map, index: 1)
                     encoder.setFragmentTexture(model.material.normalMap ?? noise.map, index: 3)
                     encoder.setFragmentTexture(model.material.surfaceMap ?? noise.map, index: 4)
@@ -353,8 +363,12 @@ public final class Renderer {
             try drawModels(
                 pass("Sun shadows", pipelines.shadow, colors: [], depth: shadow, clearDepth: 1), shadows: true)
         }
-        var surfaces = [t.albedo, t.normal, t.effects]
-        if let visibility = t.skyVisibility { surfaces.append(visibility) }
+        if !features.contains(.matte) {
+            matte = nil
+        } else if matte?.width != w || matte?.height != h {
+            matte = try device.texture("Matte", .rg8Unorm, w, h)
+        }
+        let surfaces: [MTLTexture?] = [t.albedo, t.normal, t.effects, t.skyVisibility, matte]
         try drawModels(pass("Opaque surfaces", nil, colors: surfaces, depth: t.depth), shadows: false)
         if scene.clouds != nil && mode == .shaded {
             let encoder = try pass("Volume integration", pipelines.clouds, colors: [t.clouds])

@@ -95,7 +95,8 @@ inline Combing combing(CombedVarying<Tint> v, float3 n, constant Draw& d, textur
 
 template <typename Tint>
 fragment SpecializedSurface furFragment(CombedVarying<Tint> v [[stage_in]], constant Draw& d [[buffer(1)]],
-                                        constant uint& sheen [[buffer(3)]], texture2d<half> map [[texture(0)]],
+                                        constant uint& sheen [[buffer(3)]], constant float2& mark [[buffer(4)]],
+                                        texture2d<half> map [[texture(0)]],
                                         texture2d<half> paint [[texture(1)]], texture2d<half> slopes [[texture(2)]],
                                         texture2d<half> normalMap [[texture(3)]],
                                         texture2d<half> surfaceMap [[texture(4)]],
@@ -104,7 +105,7 @@ fragment SpecializedSurface furFragment(CombedVarying<Tint> v [[stage_in]], cons
     Surface skin = evaluateSurface(point, d.color, d.params, d.maps, map, paint, slopes, normalMap, surfaceMap, front);
     Combing hair = combing(v, normalize(float3(skin.normal.xyz)), d, normalMap, flow);
     half roughness = skin.normal.w;
-    SpecializedSurface result = recordedSurface<SpecializedRaster>(skin, v.tint, d, sheen);
+    SpecializedSurface result = recordedSurface<SpecializedRaster>(skin, v.tint, d, sheen, mark);
     if (hair.coverage < 2.f / 255.f) return result;
     result.surface.normal.w = roughness;
     result.surface.color.w = half(furTag - float(sheen) - 0.5f * hair.coverage);

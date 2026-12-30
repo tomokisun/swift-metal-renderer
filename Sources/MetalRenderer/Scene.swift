@@ -329,10 +329,21 @@ public struct Model {
     public var revision = 0
     public var vertexColors: VertexColors?
     public var visibleBeyond: Float?
+    public var matte: Matte?
     var neighbors: MTLBuffer?
 
     /// The number of triangles in the batch before culling.
     public var triangleCount: Int { indexCount / 3 * instanceCount }
+}
+
+public struct Matte: Hashable, Sendable {
+    public var coverage: Float
+    public var looseness: Float
+
+    public init(coverage: Float = 1, looseness: Float = 0) {
+        self.coverage = coverage
+        self.looseness = looseness
+    }
 }
 
 public struct VertexColors {

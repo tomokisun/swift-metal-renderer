@@ -291,6 +291,7 @@ struct RasterFeatures: OptionSet, Hashable {
     static let coarseOcclusion = Self(rawValue: 1 << 12)
     static let tiledOccluders = Self(rawValue: 1 << 13)
     static let decidedShadows = Self(rawValue: 1 << 14)
+    static let matte = Self(rawValue: 1 << 15)
 
     init(rawValue: UInt32) { self.rawValue = rawValue }
 
@@ -307,12 +308,15 @@ struct RasterFeatures: OptionSet, Hashable {
             insert(.transmission)
         }
         if scene.models.contains(where: { $0.isVisible && $0.material.fur != nil }) { insert(.fur) }
+        if scene.models.contains(where: { $0.isVisible && $0.matte != nil }) { insert(.matte) }
     }
 
-    var geometry: Self { intersection([.filteredReflections, .skylightField]) }
+    var geometry: Self { intersection([.filteredReflections, .skylightField, .matte]) }
 
     var surfaceFormats: [MTLPixelFormat] {
-        [.rgba16Float, .rgba16Float, .rgba16Float] + (contains(.skylightField) ? [.r16Float] : [])
+        let surface: [MTLPixelFormat] = [.rgba16Float, .rgba16Float, .rgba16Float]
+        guard contains(.matte) else { return surface + (contains(.skylightField) ? [.r16Float] : []) }
+        return surface + [contains(.skylightField) ? .r16Float : .invalid, .rg8Unorm]
     }
 
     func geometry(for model: Model) -> Self {

@@ -333,7 +333,7 @@ inline uint decodeTransmissionIndex(float3 code) {
 
 template <typename Raster, typename Tint>
 inline typename Raster::Output recordedSurface(Surface s, Tint tint, constant Draw& d,
-                                               constant uint& transmissionIndex) {
+                                               constant uint& transmissionIndex, constant float2& mark) {
     half skyVisibility = -1.h;
     if constexpr (is_same<Tint, float4>::value) {
         if (Raster::features() & skylightFieldFeature)
@@ -355,25 +355,26 @@ inline typename Raster::Output recordedSurface(Surface s, Tint tint, constant Dr
     if constexpr (is_same<typename Raster::Output, Surface>::value)
         return s;
     else
-        return {s, skyVisibility};
+        return {s, skyVisibility, half2(mark)};
 }
 
 template <typename Raster, typename Tint>
 inline typename Raster::Output rasterSurface(MeshVarying<Tint> v, constant Draw& d, constant uint& transmissionIndex,
+                             constant float2& mark,
                              texture2d<half> map, texture2d<half> paint, texture2d<half> slopes,
                              texture2d<half> normalMap, texture2d<half> surfaceMap, bool front) {
     Varying point = {v.clip, v.world, v.normal, v.tint.rgb, v.uv, v.tangent};
     Surface s = evaluateSurface(point, d.color, d.params, d.maps, map, paint, slopes, normalMap, surfaceMap, front);
-    return recordedSurface<Raster>(s, v.tint, d, transmissionIndex);
+    return recordedSurface<Raster>(s, v.tint, d, transmissionIndex, mark);
 }
 
 template <typename Raster, typename Tint = float3>
 fragment typename Raster::Output geometryFragment(MeshVarying<Tint> v [[stage_in]], constant Draw& d [[buffer(1)]],
-                                  constant uint& transmissionIndex [[buffer(3)]],
+                                  constant uint& transmissionIndex [[buffer(3)]], constant float2& mark [[buffer(4)]],
                                   texture2d<half> map [[texture(0)]], texture2d<half> paint [[texture(1)]],
                                   texture2d<half> slopes [[texture(2)]], texture2d<half> normalMap [[texture(3)]],
                                   texture2d<half> surfaceMap [[texture(4)]], bool front [[front_facing]]) {
-    return rasterSurface<Raster>(v, d, transmissionIndex, map, paint, slopes, normalMap, surfaceMap, front);
+    return rasterSurface<Raster>(v, d, transmissionIndex, mark, map, paint, slopes, normalMap, surfaceMap, front);
 }
 
 using GeometryFragment = decltype(geometryFragment<PlainRaster>);
@@ -385,13 +386,13 @@ template [[host_name("skyGeometryFragment")]] fragment decltype(geometryFragment
 
 template <typename Raster, typename Tint = float3>
 fragment typename Raster::Output cutoutFragment(MeshVarying<Tint> v [[stage_in]], constant Draw& d [[buffer(1)]],
-                                constant uint& transmissionIndex [[buffer(3)]],
+                                constant uint& transmissionIndex [[buffer(3)]], constant float2& mark [[buffer(4)]],
                                 constant float& cutoff [[buffer(2)]], texture2d<half> map [[texture(0)]],
                                 texture2d<half> paint [[texture(1)]], texture2d<half> slopes [[texture(2)]],
                                 texture2d<half> normalMap [[texture(3)]],
                                 texture2d<half> surfaceMap [[texture(4)]], bool front [[front_facing]]) {
     if (paint.sample(materialSampler, v.uv * d.maps.xy).a < cutoff) discard_fragment();
-    return rasterSurface<Raster>(v, d, transmissionIndex, map, paint, slopes, normalMap, surfaceMap, front);
+    return rasterSurface<Raster>(v, d, transmissionIndex, mark, map, paint, slopes, normalMap, surfaceMap, front);
 }
 
 using CutoutFragment = decltype(cutoutFragment<PlainRaster>);

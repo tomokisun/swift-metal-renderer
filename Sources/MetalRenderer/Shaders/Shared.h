@@ -80,11 +80,14 @@ constant uint gatheredHaloFeature = 1u << 11;
 constant uint coarseOcclusionFeature = 1u << 12;
 constant uint tiledOccludersFeature = 1u << 13;
 constant uint decidedShadowsFeature = 1u << 14;
+constant uint matteFeature = 1u << 15;
+constant bool storesMatte = (rasterFeatures & matteFeature) != 0u;
 constant bool storesSkyVisibility = (rasterFeatures & skylightFieldFeature) != 0u;
 
 struct SpecializedSurface {
     Surface surface;
     half skyVisibility [[color(3), function_constant(storesSkyVisibility)]];
+    half2 matte [[color(4), function_constant(storesMatte)]];
 };
 
 struct PlainRaster {

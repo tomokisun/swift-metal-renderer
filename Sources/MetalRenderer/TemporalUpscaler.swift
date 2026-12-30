@@ -33,6 +33,7 @@ public final class TemporalUpscaler {
     public let input: SIMD2<Int>
     public let output: SIMD2<Int>
     public private(set) var frameIndex = 0
+    public private(set) var jitter = SIMD2<Float>.zero
     public var textureBias: Float
     var focused: MTLTexture?
 
@@ -105,7 +106,7 @@ public final class TemporalUpscaler {
 
     public func reset() { frameIndex = 0 }
 
-    var jitter: SIMD2<Float> {
+    var nextJitter: SIMD2<Float> {
         [Self.radicalInverse(frameIndex, 2), Self.radicalInverse(frameIndex, 3)] / SIMD2<Float>(input)
     }
 
@@ -116,13 +117,13 @@ public final class TemporalUpscaler {
         #if canImport(MetalFX)
             let now = view.viewProjection(aspectRatio: Float(input.x) / Float(input.y))
             let displacement = Displacement(
-                before: frameIndex == 0 ? now : latest, jitter: jitter, size: SIMD2(input))
+                before: frameIndex == 0 ? now : latest, jitter: nextJitter, size: SIMD2(input))
             try measureMotion(of: models, depth: depth, frame: frame, displacement: displacement, in: command)
-            if ProcessInfo.processInfo.environment["PLAINMOTION"] == nil { try widen(depth: depth, in: command) }
+            try widen(depth: depth, in: command)
             try expose(frame.atmosphere.y, in: command)
             scaler.colorTexture = color
             scaler.depthTexture = depth
-            scaler.motionTexture = ProcessInfo.processInfo.environment["PLAINMOTION"] == nil ? foremost : motion
+            scaler.motionTexture = foremost
             scaler.reactiveMaskTexture = reactive
             scaler.exposureTexture = exposure
             scaler.outputTexture = result
@@ -133,6 +134,7 @@ public final class TemporalUpscaler {
             scaler.reset = frameIndex == 0
             scaler.encode(commandBuffer: command)
             latest = now
+            jitter = displacement.jitter
             frameIndex += 1
         #endif
         return result

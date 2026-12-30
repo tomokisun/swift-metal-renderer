@@ -238,7 +238,7 @@ public final class Renderer {
         let (shape, probes) = try cloudField.textures(for: scene.clouds, frame: frame, renderer: self, in: command)
         let waterFlux = try waterLight.texture(frame: frame, renderer: self, command: command)
         if let upscaler {
-            frame.shift(by: upscaler.jitter)
+            frame.shift(by: upscaler.nextJitter)
             frame.sampling.x = upscaler.textureBias
         }
         func pass(

@@ -164,6 +164,17 @@ struct OccluderRecord {
     }
 }
 
+extension BakedLight {
+    private static let luminance = V3(0.2126, 0.7152, 0.0722)
+
+    var record: [V4] {
+        [V4(dot(fill, Self.luminance), Float(lamps.count), 0, 0)]
+            + lamps.flatMap {
+                [V4($0.position, $0.range), V4(dot($0.intensity, Self.luminance), $0.radius, 0, 0)]
+            } + Array(repeating: .zero, count: 2 * (Self.lampLimit - lamps.count))
+    }
+}
+
 extension Capsule {
     var record: [V4] {
         let axis = end - start
@@ -259,12 +270,14 @@ struct RasterFeatures: OptionSet, Hashable {
     static let filteredReflections = Self(rawValue: 1 << 1)
     static let defocus = Self(rawValue: 1 << 2)
     static let blurredShadows = Self(rawValue: 1 << 3)
+    static let shadedLamps = Self(rawValue: 1 << 4)
 
     init(rawValue: UInt32) { self.rawValue = rawValue }
 
     init(_ scene: Scene) {
         self = []
         if scene.occluders.contains(where: { !$0.capsules.isEmpty }) { insert(.occluders) }
+        if contains(.occluders), scene.bakedLight != nil { insert(.shadedLamps) }
         if scene.filtersReflections { insert(.filteredReflections) }
         if scene.sun.shadowBlur != nil { insert(.blurredShadows) }
     }

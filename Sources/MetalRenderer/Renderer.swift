@@ -110,7 +110,7 @@ public final class Renderer {
         guard scene.focus?.isValid ?? true else { throw RenderError.invalidResource }
         guard scene.occluders.count <= Occluder.limit,
             scene.occluders.reduce(0, { $0 + $1.capsules.count }) <= Occluder.capsuleLimit,
-            scene.occluders.allSatisfy(\.isValid)
+            scene.occluders.allSatisfy(\.isValid), scene.bakedLight?.isValid ?? true
         else { throw RenderError.invalidResource }
         if let rgb = scene.environment, !length_squared(rgb).isFinite || rgb.min() < 0 {
             throw RenderError.invalidLights
@@ -312,6 +312,9 @@ public final class Renderer {
         let lighting = try pass(
             "Deferred lighting", pipelines.lighting(features), colors: [t.hdr])
         if !bodies.isEmpty { bind(bodies, to: lighting) }
+        if let baked = scene.bakedLight {
+            baked.record.withUnsafeBytes { lighting.setFragmentBytes($0.baseAddress!, length: $0.count, index: 9) }
+        }
         if var blur = scene.sun.shadowBlur {
             lighting.setFragmentBytes(&blur, length: MemoryLayout<ShadowBlur>.stride, index: 8)
         }

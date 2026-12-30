@@ -75,6 +75,44 @@ struct OccluderTests {
         #expect(beyond > towardLight)
     }
 
+    private func lamp(radius: Float = 0.05) -> BakedLight {
+        BakedLight(
+            fill: [0.05, 0.05, 0.05],
+            lamps: [BakedLamp(position: [-3, 3, 0], intensity: [20, 20, 20], range: 20, radius: radius)])
+    }
+
+    private func row(_ pixels: [UInt8]) -> [Int] { (0..<128).map { level(pixels, x: $0) } }
+
+    @Test func bakedLampFallsAwayBehindTheBody() throws {
+        let body = ball(at: [0, 1, 0], radius: 0.4)
+        let clear = row(try ground([]) { $0.bakedLight = lamp() })
+        let shaded = row(try ground([body]) { $0.bakedLight = lamp() })
+        #expect(clear == row(try ground([])))
+        let beyond = 64 + 24, before = 64 - 24
+        #expect(shaded[beyond] * 2 < clear[beyond])
+        #expect(shaded[before] > clear[before] * 9 / 10)
+    }
+
+    @Test func wideBakedLampCastsASofterEdge() throws {
+        let body = ball(at: [0, 1, 0], radius: 0.4)
+        func edge(_ light: BakedLight) throws -> Int {
+            let levels = row(try ground([body]) { $0.bakedLight = light })
+            let darkest = try #require(levels.min()), clear = levels[120]
+            return levels.count { (darkest + 12..<clear - 12).contains($0) }
+        }
+        #expect(try edge(lamp(radius: 0.8)) > edge(lamp(radius: 0.05)))
+    }
+
+    @Test func rejectsMalformedBakedLight() throws {
+        let body = ball(at: [0, 1, 0]), lamp = lamp().lamps[0]
+        #expect(throws: RenderError.invalidResource) {
+            try ground([body]) { $0.bakedLight = BakedLight(fill: .zero, lamps: Array(repeating: lamp, count: 9)) }
+        }
+        #expect(throws: RenderError.invalidResource) {
+            try ground([body]) { $0.bakedLight = BakedLight(fill: [-1, 0, 0], lamps: [lamp]) }
+        }
+    }
+
     @Test func rejectsTooManyAndMalformedBodies() throws {
         let body = ball(at: [0, 1, 0])
         #expect(throws: RenderError.invalidResource) { try ground(Array(repeating: body, count: 33)) }

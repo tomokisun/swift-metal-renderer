@@ -171,6 +171,7 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
                                 constant float4* capsules [[buffer(6)]],
                                 constant uint& bodyCount [[buffer(7)]],
                                 constant ShadowBlur& shadowBlur [[buffer(8)]],
+                                constant BakedLight& bakedLight [[buffer(9)]],
                                 texture2d<half> albedo [[texture(0)]], texture2d<half> normals [[texture(1)]],
                                 depth2d<float> depth [[texture(2)]], depth2d<float> shadowMap [[texture(3)]],
                                 texture2d<half> clouds [[texture(4)]], texture2d<half> map [[texture(5)]],
@@ -208,8 +209,12 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
         shadow *= cloudShadow(p, f, probes);
         float materialAO = saturate(2.f * length(surface.xyz) - 1.f);
         float ao = materialAO * ambientOcclusion(uv, relative, n, z, f, depth);
-        if (Raster::features() & occludersFeature)
-            ao = min(ao, materialAO * openness(p, n, f, sh, bodies, capsules, bodyCount));
+        if (Raster::features() & occludersFeature) {
+            float open = openness(p, n, f, sh, bodies, capsules, bodyCount, Raster::features());
+            if (Raster::features() & shadedLampsFeature)
+                open = bakedLightLeft(p, n, open, bakedLight, bodies, capsules, bodyCount);
+            ao = min(ao, materialAO * open);
+        }
         col = illuminate(n, -ray, a.xyz, a.w, surface.w, shadow, ao, fx.w, f, skyMap, sh, Raster::features()) +
               fx.rgb;
         for (uint i = 0; i < counts.x; ++i) {

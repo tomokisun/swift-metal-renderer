@@ -338,6 +338,42 @@ extension Occluder {
     }
 }
 
+public struct BakedLamp: Equatable, Sendable {
+    public var position: SIMD3<Float>
+    public var intensity: SIMD3<Float>
+    public var range: Float
+    public var radius: Float
+
+    public init(position: SIMD3<Float>, intensity: SIMD3<Float>, range: Float, radius: Float) {
+        self.position = position
+        self.intensity = intensity
+        self.range = range
+        self.radius = radius
+    }
+
+    var isValid: Bool {
+        length_squared(position).isFinite && length_squared(intensity).isFinite && intensity.min() >= 0
+            && range.isFinite && range > 0 && radius.isFinite && radius > 0
+    }
+}
+
+public struct BakedLight: Equatable, Sendable {
+    public static let lampLimit = 8
+
+    public var fill: SIMD3<Float>
+    public var lamps: [BakedLamp]
+
+    public init(fill: SIMD3<Float>, lamps: [BakedLamp]) {
+        self.fill = fill
+        self.lamps = lamps
+    }
+
+    var isValid: Bool {
+        length_squared(fill).isFinite && fill.min() >= 0 && lamps.count <= Self.lampLimit
+            && lamps.allSatisfy(\.isValid)
+    }
+}
+
 public struct Focus: Equatable, Sendable {
     public var distance: Float
     public var apertureRadius: Float
@@ -375,6 +411,7 @@ public struct Scene {
     /// Uniform environment radiance. A nil value selects the procedural sky.
     public var environment: SIMD3<Float>?
     public var occluders: [Occluder] = []
+    public var bakedLight: BakedLight?
     public var filtersReflections = false
     public var focus: Focus?
     /// An optional volumetric cloud layer.

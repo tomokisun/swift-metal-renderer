@@ -9,6 +9,7 @@ using namespace metal;
 #include "Atmosphere.h"
 #include "CloudTransport.h"
 #include "Ocean.h"
+#include "Occluders.h"
 #include "Lighting.h"
 
 vertex Screen fullscreen(uint i [[vertex_id]]) {

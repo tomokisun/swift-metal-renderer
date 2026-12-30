@@ -137,6 +137,41 @@ struct FrameUniforms {
     }
 }
 
+struct OccluderRecord {
+    let sphere: V4
+    let first, count: UInt32
+    let reach, skin: Float
+
+    init(_ body: Occluder, first: Int) {
+        var low = V3(repeating: .infinity), high = V3(repeating: -.infinity)
+        for part in body.capsules {
+            for (point, radius) in [(part.start, part.startRadius), (part.end, part.endRadius)] {
+                low = simd_min(low, point - radius * body.reach)
+                high = simd_max(high, point + radius * body.reach)
+            }
+        }
+        let center = (low + high) / 2
+        let radius = body.capsules.reduce(Float(0)) { bound, part in
+            max(
+                bound, distance(center, part.start) + part.startRadius * body.reach,
+                distance(center, part.end) + part.endRadius * body.reach)
+        }
+        sphere = V4(center, radius * radius)
+        self.first = UInt32(first)
+        count = UInt32(body.capsules.count)
+        reach = body.reach
+        skin = body.skin
+    }
+}
+
+extension Capsule {
+    var record: [V4] {
+        let axis = end - start
+        let shape = SIMD2<Float16>(Float16(endRadius - startRadius), Float16(1 / max(length_squared(axis), 1e-4)))
+        return [V4(start, startRadius), V4(axis, unsafeBitCast(shape, to: Float.self))]
+    }
+}
+
 struct DrawUniforms: Equatable {
     var transform: Instance
     var color: V4
@@ -206,7 +241,7 @@ extension MTLDevice {
         var source = try read("Renderer.metal")
         for header in [
             "Shared.h", "Noise.h", "Materials.h", "Environment.h", "ScatteringSky.h", "CloudField.h",
-            "Atmosphere.h", "CloudTransport.h", "Ocean.h", "Lighting.h", "Scattering.h", "PathTracing.h",
+            "Atmosphere.h", "CloudTransport.h", "Ocean.h", "Occluders.h", "Lighting.h", "Scattering.h", "PathTracing.h",
             "Temporal.h", "Film.h",
         ] {
             let body = try read(header)
@@ -221,7 +256,7 @@ extension MTLDevice {
 struct Pipelines {
     let library: MTLLibrary
     let scatterSun, resolveSun: MTLComputePipelineState
-    let shadow, geometry, clouds, lighting, composite: MTLRenderPipelineState
+    let shadow, geometry, clouds, lighting, occludedLighting, composite: MTLRenderPipelineState
     let coloredGeometry, cutoutGeometry, coloredCutoutGeometry, cutoutShadow: MTLRenderPipelineState
     let depth, shadowDepth: MTLDepthStencilState
     let noise2D, noise3D, gradients, sky, density, probes, diffusion: MTLComputePipelineState
@@ -272,6 +307,8 @@ struct Pipelines {
         cutoutShadow = try render("Cutout shadow", "cutoutShadowVertex", "cutoutShadowFragment", [], depth: true)
         clouds = try render("Clouds", "fullscreen", "cloudFragment", [.rgba16Float])
         lighting = try render("Lighting", "fullscreen", "lightingFragment", [.rgba16Float])
+        occludedLighting = try render(
+            "Lighting among occluders", "fullscreen", "occludedLightingFragment", [.rgba16Float])
         composite = try render("Composite", "fullscreen", "compositeFragment", [.bgra8Unorm_srgb])
         diffusion = try device.makeComputePipelineState(function: function("integrateGate"))
         scatterSun = try device.makeComputePipelineState(function: function("scatterSun"))

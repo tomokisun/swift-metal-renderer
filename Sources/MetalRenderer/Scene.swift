@@ -284,6 +284,45 @@ public struct VertexColors {
     let count: Int
 }
 
+public struct Capsule: Equatable, Sendable {
+    public var start: SIMD3<Float>
+    public var end: SIMD3<Float>
+    public var startRadius: Float
+    public var endRadius: Float
+
+    public init(from start: SIMD3<Float>, to end: SIMD3<Float>, startRadius: Float, endRadius: Float) {
+        self.start = start
+        self.end = end
+        self.startRadius = startRadius
+        self.endRadius = endRadius
+    }
+}
+
+public struct Occluder: Equatable, Sendable {
+    public static let limit = 32
+    public static let capsuleLimit = 128
+
+    public var capsules: [Capsule]
+    public var reach: Float
+    public var skin: Float
+
+    public init(capsules: [Capsule], reach: Float = 6, skin: Float = 0.08) {
+        self.capsules = capsules
+        self.reach = reach
+        self.skin = skin
+    }
+}
+
+extension Occluder {
+    var isValid: Bool {
+        reach.isFinite && reach > 0 && skin.isFinite && skin > 0
+            && capsules.allSatisfy {
+                length_squared($0.start).isFinite && length_squared($0.end).isFinite && $0.startRadius.isFinite
+                    && $0.endRadius.isFinite && $0.startRadius > 0 && $0.endRadius > 0
+            }
+    }
+}
+
 public struct HazeColor: Equatable, Sendable {
     public var awayFromSun: SIMD3<Float>
     public var towardSun: SIMD3<Float>
@@ -306,6 +345,7 @@ public struct Scene {
     public var areaLights: [AreaLight] = []
     /// Uniform environment radiance. A nil value selects the procedural sky.
     public var environment: SIMD3<Float>?
+    public var occluders: [Occluder] = []
     /// An optional volumetric cloud layer.
     public var clouds: CloudLayer?
     /// An optional ocean.

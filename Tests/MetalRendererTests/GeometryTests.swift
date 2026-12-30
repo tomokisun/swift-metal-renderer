@@ -15,6 +15,7 @@ struct GeometryTests {
         #expect(MemoryLayout<Instance>.offset(of: \.tint) == 48)
         #expect(MemoryLayout<DrawUniforms>.stride == 128)
         #expect(MemoryLayout<FrameUniforms>.stride == 384)
+        #expect(MemoryLayout<OccluderRecord>.stride == 32)
         #expect(MemoryLayout<FrameUniforms>.offset(of: \.volume) == 336)
         #expect(MemoryLayout<FrameUniforms>.offset(of: \.options) == 256)
     }

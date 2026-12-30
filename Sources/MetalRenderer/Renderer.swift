@@ -105,6 +105,10 @@ public final class Renderer {
                 haze.awayFromSun.min() >= 0, haze.towardSun.min() >= 0
             else { throw RenderError.invalidLights }
         }
+        guard scene.occluders.count <= Occluder.limit,
+            scene.occluders.reduce(0, { $0 + $1.capsules.count }) <= Occluder.capsuleLimit,
+            scene.occluders.allSatisfy(\.isValid)
+        else { throw RenderError.invalidResource }
         if let rgb = scene.environment, !length_squared(rgb).isFinite || rgb.min() < 0 {
             throw RenderError.invalidLights
         }
@@ -267,6 +271,19 @@ public final class Renderer {
             encoder.endEncoding()
         }
 
+        func bind(_ bodies: [Occluder], to encoder: MTLRenderCommandEncoder) {
+            var records: [OccluderRecord] = [], capsules: [V4] = [], count = UInt32(bodies.count)
+            for body in bodies {
+                records.append(OccluderRecord(body, first: capsules.count / 2))
+                for part in body.capsules {
+                    capsules += part.record
+                }
+            }
+            records.withUnsafeBytes { encoder.setFragmentBytes($0.baseAddress!, length: $0.count, index: 5) }
+            capsules.withUnsafeBytes { encoder.setFragmentBytes($0.baseAddress!, length: $0.count, index: 6) }
+            encoder.setFragmentBytes(&count, length: MemoryLayout<UInt32>.stride, index: 7)
+        }
+
         func fullscreen(_ encoder: MTLRenderCommandEncoder, _ inputs: [MTLTexture]) {
             for (i, texture) in inputs.enumerated() { encoder.setFragmentTexture(texture, index: i) }
             encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
@@ -287,7 +304,10 @@ public final class Renderer {
             encoder.setFragmentBuffer(cloudField.network, offset: 0, index: 1)
             fullscreen(encoder, [shape, noise.volume, t.depth, skyTexture, probes])
         }
-        let lighting = try pass("Deferred lighting", pipelines.lighting, colors: [t.hdr])
+        let bodies = scene.occluders.filter { !$0.capsules.isEmpty }
+        let lighting = try pass(
+            "Deferred lighting", bodies.isEmpty ? pipelines.lighting : pipelines.occludedLighting, colors: [t.hdr])
+        if !bodies.isEmpty { bind(bodies, to: lighting) }
         var counts = SIMD2<UInt32>(UInt32(scene.lights.count), UInt32(scene.areaLights.count))
         lighting.setFragmentBytes(&counts, length: MemoryLayout<SIMD2<UInt32>>.stride, index: 2)
         var panels = [V4]()

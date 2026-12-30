@@ -102,9 +102,13 @@ inline float3 illuminate(float3 n, float3 eye, float3 color, float metal, float 
     return direct + indirect;
 }
 
+template <bool hasOccluders>
 fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buffer(0)]],
                                 constant PointLight* lights [[buffer(1)]], constant uint2& counts [[buffer(2)]],
                                 constant PanelLight* panels [[buffer(4)]], constant float4* sh [[buffer(3)]],
+                                constant OccluderRecord* bodies [[buffer(5)]],
+                                constant float4* capsules [[buffer(6)]],
+                                constant uint& bodyCount [[buffer(7)]],
                                 texture2d<half> albedo [[texture(0)]], texture2d<half> normals [[texture(1)]],
                                 depth2d<float> depth [[texture(2)]], depth2d<float> shadowMap [[texture(3)]],
                                 texture2d<half> clouds [[texture(4)]], texture2d<half> map [[texture(5)]],
@@ -139,6 +143,7 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
         shadow *= cloudShadow(p, f, probes);
         float materialAO = saturate(2.f * length(surface.xyz) - 1.f);
         float ao = materialAO * ambientOcclusion(uv, relative, n, z, f, depth);
+        if (hasOccluders) ao = min(ao, materialAO * openness(p, n, f, sh, bodies, capsules, bodyCount));
         col = illuminate(n, -ray, a.xyz, a.w, surface.w, shadow, ao, fx.w, f, skyMap, sh) + fx.rgb;
         for (uint i = 0; i < counts.x; ++i) {
             float4 source = lights[i].positionRange;
@@ -189,3 +194,7 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
     }
     return half4(half3(clamp(col, 0.f, 128.f)), 1.h);
 }
+
+using LightingFragment = decltype(lightingFragment<false>);
+template [[host_name("lightingFragment")]] fragment LightingFragment lightingFragment<false>;
+template [[host_name("occludedLightingFragment")]] fragment LightingFragment lightingFragment<true>;

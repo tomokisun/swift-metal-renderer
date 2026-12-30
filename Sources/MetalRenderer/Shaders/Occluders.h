@@ -4,8 +4,37 @@ struct OccluderRecord {
     float reach, skin;
 };
 
+struct OccluderTiles {
+    uint side, columns, rows, unused;
+    uint masks[1];
+
+    uint around(float2 position) constant {
+        uint2 tile = min(uint2(position) / side, uint2(columns, rows) - 1u);
+        return masks[tile.y * columns + tile.x];
+    }
+};
+
+struct SurroundingBodies {
+    uint left, next, count;
+    bool isTiled;
+
+    static SurroundingBodies every(uint count) { return {0u, 0u, count, false}; }
+
+    static SurroundingBodies among(uint mask) { return {mask, 0u, 0u, true}; }
+
+    bool isEmpty() const thread { return isTiled ? left == 0u : next >= count; }
+
+    uint take() thread {
+        if (!isTiled) return next++;
+        uint index = ctz(left);
+        left &= left - 1u;
+        return index;
+    }
+};
+
 inline float openness(float3 p, float3 n, constant Frame& f, constant float4* sh, constant OccluderRecord* bodies,
-                      constant float4* capsules, uint count, uint features) {
+                      constant float4* capsules, SurroundingBodies near, uint features) {
+    if (near.isEmpty()) return 1.f;
     float4 glow = float4(0.f, 0.f, 0.f, 1.f);
     if (f.environment.w > 1.5f) {
         float3 luminance = float3(0.2126f, 0.7152f, 0.0722f);
@@ -16,8 +45,8 @@ inline float openness(float3 p, float3 n, constant Frame& f, constant float4* sh
     float level = max(1.e-4f, dot(glow, float4(panoramaLocal(n, f), 1.f)));
     bool even = features & shadedLampsFeature;
     float open = 1.f;
-    for (uint i = 0; i < count; ++i) {
-        OccluderRecord body = bodies[i];
+    while (!near.isEmpty()) {
+        OccluderRecord body = bodies[near.take()];
         float3 away = p - body.centerAndSquaredReach.xyz;
         if (dot(away, away) >= body.centerAndSquaredReach.w) continue;
         float blocked = 0.f, own = 0.f;

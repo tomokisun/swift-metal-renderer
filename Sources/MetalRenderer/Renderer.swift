@@ -375,6 +375,11 @@ public final class Renderer {
             lighting.setFragmentBuffer(transmissionBuffer, offset: 0, index: 13)
         }
         if !bodies.isEmpty { bind(bodies, to: lighting) }
+        if features.contains(.tiledOccluders) {
+            OccluderTiles(bodies, seenThrough: frame.viewProjection, width: w, height: h).withUnsafeBytes {
+                lighting.setFragmentBytes($0.baseAddress!, length: $0.count, index: 18)
+            }
+        }
         if features.contains(.coarseOcclusion) { lighting.setFragmentTexture(openness, index: 21) }
         if features.contains(.fur) { furs.bind(to: lighting, index: 17) }
         if let baked = scene.bakedLight {

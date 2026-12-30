@@ -333,9 +333,12 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
                                 constant float4* upper [[buffer(16)]], texture2d<float> ground [[texture(17)]],
                                 texture3d<half> skyField [[texture(18)]], texture3d<half> sunField [[texture(19)]],
                                 texture2d<half> skyVisibility [[texture(20)]],
-                                constant Fur* furs [[buffer(17)]],
+                                constant Fur* furs [[buffer(17)]], constant OccluderTiles& tiles [[buffer(18)]],
                                 texture2d<float> coarseOpenness [[texture(21)]]) {
     float2 uv = in.uv;
+    SurroundingBodies nearBodies = Raster::features() & tiledOccludersFeature
+                                       ? SurroundingBodies::among(tiles.around(in.position.xy))
+                                       : SurroundingBodies::every(bodyCount);
     bool isParallel = Raster::features() & parallelProjectionFeature;
     float3 v = isParallel ? f.forward.xyz : viewRay(uv, f);
     float3 ray = normalize(v);
@@ -396,7 +399,7 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
                                      ? coarseOcclusion(uv, z, f, coarseOpenness, Raster::features())
                                      : ambientOcclusion(uv, relative, n, z, f, depth, Raster::features()));
         if (Raster::features() & occludersFeature) {
-            float open = openness(p, n, f, sh, bodies, capsules, bodyCount, Raster::features());
+            float open = openness(p, n, f, sh, bodies, capsules, nearBodies, Raster::features());
             if (Raster::features() & shadedLampsFeature)
                 open = bakedLightLeft(p, n, open, bakedLight, bodies, capsules, bodyCount);
             ao = min(ao, materialAO * open);
@@ -502,7 +505,7 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
                 if (plate.usesBodies) {
                     if (Raster::features() & occludersFeature) {
                         float3 up = float3(0.f, 1.f, 0.f);
-                        kept = openness(p, up, f, sh, bodies, capsules, bodyCount, Raster::features());
+                        kept = openness(p, up, f, sh, bodies, capsules, nearBodies, Raster::features());
                     }
                 } else {
                     kept = bakedShade(p, f.sun.xyz, at, plate, plateShade);

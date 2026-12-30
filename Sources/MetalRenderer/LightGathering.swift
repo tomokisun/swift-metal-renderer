@@ -104,7 +104,9 @@ enum DrawMethod {
 
 struct GatheringTurn {
     private static let goldenTurn: Float = 2 * .pi * 0.618_034
-    private static let brightestSample: Float = 128
+    private static let timesWhite: Float = 16
+    private static let brightestDraw: Float = 128
+    private static let sharpestBias: Float = -1
 
     let sample: PictureSample
     let light: MTLTexture
@@ -137,7 +139,11 @@ struct GatheringTurn {
         }
         frame.shift(by: shift)
         frame.shadowMatrix = sun.shadowMatrix
-        frame.sampling = [0, Self.brightestSample, Float(sample.index) * Self.goldenTurn, 0]
+        let samplesPerSide = Float(sample.count.value).squareRoot()
+        frame.sampling = [
+            max(Self.sharpestBias, -log2(samplesPerSide)),
+            min(Self.brightestDraw, Self.timesWhite / frame.atmosphere.y), Float(sample.index) * Self.goldenTurn, 0,
+        ]
         return frame
     }
 }

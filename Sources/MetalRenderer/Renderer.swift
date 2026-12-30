@@ -292,7 +292,7 @@ public final class Renderer {
         if shortcuts.contains(.tiledOccluders), (1...OccluderTiles.widestField).contains(bodies.count) {
             features.insert(.tiledOccluders)
         }
-        if upscaler != nil { features.insert(.sharpenedTextures) }
+        if upscaler != nil || turn != nil { features.insert(.sharpenedTextures) }
         if turn != nil { features.insert(.gathered) }
         let furs = FurRack(scene)
         var transmissions = [TransmissionRecord]()

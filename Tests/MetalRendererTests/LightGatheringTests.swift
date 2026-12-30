@@ -120,6 +120,46 @@ struct LightGatheringTests {
         #expect(error(blinking, bright.map { $0 / 2 }) > 10)
     }
 
+    @Test(arguments: [Float(0), 2])
+    func aGlareInASingleSampleCountsNoMoreThanSixteenTimesWhite(exposure: Float) throws {
+        let glare = try glow(1000, at: [0, 0, -5], width: 40), gain = exp2(exposure)
+        var steady = try dark([glow(0.25 / gain, at: [0, 0, -5], width: 40)])
+        steady.exposure = exposure
+        let blinked = try levels(
+            renderer.snapshot(gathering: .most, width: size.x, height: size.y) { sample in
+                var scene = dark(sample.index == 40 ? [glare] : [])
+                scene.exposure = exposure
+                return ExposureSample(scene: scene, camera: ahead, time: 0)
+            })
+        #expect(try error(blinked, gathered(.most, steady, ahead)) < 0.6)
+    }
+
+    @Test func texturesAreReadOneLevelFinerWhereSamplesShareAPixel() throws {
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .rgba8Unorm, width: 240, height: 240, mipmapped: true)
+        descriptor.storageMode = .shared
+        let shades = try #require(renderer.device.makeTexture(descriptor: descriptor))
+        for level in 0..<shades.mipmapLevelCount {
+            let side = max(1, 240 >> level), shade = UInt8(200 >> min(level, 3))
+            shades.replace(
+                region: MTLRegionMake2D(0, 0, side, side), mipmapLevel: level,
+                withBytes: [UInt8](repeating: shade, count: side * side * 4), bytesPerRow: side * 4)
+        }
+        var paper = Material(color: .one, roughness: 1)
+        paper.specular = 0
+        paper.texture = shades
+        let scene = try Scene(
+            models: [renderer.makeModel(mesh: .box(size: [2, 2, 0.01]), material: paper)], haze: 0)
+        var lit = scene
+        lit.sun.intensity = 0
+        lit.environment = SIMD3(repeating: 0.3)
+        let camera = Camera(position: [0, 0, 5], target: .zero, fieldOfView: 30)
+        let middle = size.x * size.y / 2 + size.x / 2
+        let single = try levels(renderer.snapshot(lit, camera: camera, width: size.x, height: size.y))[middle]
+        let shared = try gathered(.sixteen, lit, camera)[middle]
+        #expect(shared > 1.25 * single)
+    }
+
     @Test func somethingMovingWhileTheShutterIsOpenIsSmearedEvenly() throws {
         let post = try glow(0.5, at: [0, 0, -5], width: 0.2)
         let row = try levels(

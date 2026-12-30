@@ -177,7 +177,8 @@ public final class Renderer {
     private func encode(_ scene: Scene, camera: Camera, time: Float, to output: MTLTexture) throws
         -> MTLCommandBuffer
     {
-        guard camera.isValid, time.isFinite, output.device === device, output.pixelFormat == .bgra8Unorm_srgb,
+        guard camera.isValid, camera.isPerspective || scene.allowsParallelProjection,
+            time.isFinite, output.device === device, output.pixelFormat == .bgra8Unorm_srgb,
             output.textureType == .type2D, output.sampleCount == 1,
             output.usage.contains(.renderTarget) || output.usage == .unknown
         else { throw RenderError.invalidResource }
@@ -230,7 +231,7 @@ public final class Renderer {
             return encoder
         }
 
-        let features = RasterFeatures(scene)
+        let features = RasterFeatures(scene, camera)
         func drawModels(_ encoder: MTLRenderCommandEncoder, shadows: Bool) throws {
             defer { encoder.endEncoding() }
             encoder.setFrontFacing(.counterClockwise)

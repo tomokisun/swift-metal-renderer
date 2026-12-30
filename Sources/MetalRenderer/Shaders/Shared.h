@@ -68,6 +68,7 @@ constant uint filteredReflectionsFeature = 1u << 1;
 constant uint defocusFeature = 1u << 2;
 constant uint blurredShadowsFeature = 1u << 3;
 constant uint shadedLampsFeature = 1u << 4;
+constant uint parallelProjectionFeature = 1u << 5;
 
 struct PlainRaster {
     static uint features() {
@@ -98,6 +99,14 @@ inline float3 viewRay(float2 uv, constant Frame& f) {
 
 inline float viewDepth(float z, constant Frame& f) {
     return f.forward.w / (z + f.sun.w);
+}
+
+inline float parallelDepth(float z, constant Frame& f) {
+    return f.sun.w - z * f.forward.w;
+}
+
+inline float3 parallelOffset(float2 uv, float z, constant Frame& f) {
+    return viewRay(uv, f) + f.forward.xyz * (parallelDepth(z, f) - 1.f);
 }
 
 inline float square(float x) {

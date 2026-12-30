@@ -54,9 +54,11 @@ inline float blurredVisibility(float3 p, float3 normal, float2 position, constan
     return mix(1.f, value / 16.f, fade);
 }
 
-inline float ambientOcclusion(float2 uv, float3 p, float3 n, float z, constant Frame& f, depth2d<float> depth) {
+inline float ambientOcclusion(float2 uv, float3 p, float3 n, float z, constant Frame& f, depth2d<float> depth,
+                              uint features) {
     float2 pixel = float2(f.right.w, f.up.w);
-    float radius = max(0.0001f, z * length(f.up.xyz) * 0.069f);
+    bool isParallel = features & parallelProjectionFeature;
+    float radius = max(0.0001f, (isParallel ? 1.f : z) * length(f.up.xyz) * 0.069f);
     float angle = interleaved(uv / pixel) * 2.f * pi;
     float occlusion = 0.f;
     int count = f.options.z > 60.f ? 16 : 8;
@@ -65,7 +67,7 @@ inline float ambientOcclusion(float2 uv, float3 p, float3 n, float z, constant F
         float2 sampleUV =
             uv + pixel * (1.2f + 0.034f * square(distance) / pixel.y) * float2(cos(angle), sin(angle));
         float other = depth.sample(pointEdge, sampleUV);
-        float3 v = viewRay(sampleUV, f) * viewDepth(other, f) - p;
+        float3 v = (isParallel ? parallelOffset(sampleUV, other, f) : viewRay(sampleUV, f) * viewDepth(other, f)) - p;
         float dist = length(v);
         occlusion += max(0.f, dot(n, v) / max(dist, 0.00001f) - 0.075f) * saturate(1.f - dist / radius);
         angle += 2.39996f;
@@ -178,10 +180,11 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
                                 texture2d<half> skyMap [[texture(6)]], texture3d<half> probes [[texture(7)]],
                                 texture2d<half> effects [[texture(8)]], texture2d<half> flux [[texture(9)]]) {
     float2 uv = in.uv;
-    float3 v = viewRay(uv, f);
+    bool isParallel = Raster::features() & parallelProjectionFeature;
+    float3 v = isParallel ? f.forward.xyz : viewRay(uv, f);
     float3 ray = normalize(v);
     float raw = depth.sample(pointEdge, uv);
-    float z = viewDepth(raw, f);
+    float z = isParallel ? parallelDepth(raw, f) : viewDepth(raw, f);
     float dist = raw > 0.f ? z * length(v) : 1e7f;
     float waterDist = (f.water.x - f.camera.y) / min(ray.y, -0.000001f);
     bool ocean = f.water.w > 0.f && ray.y < 0.f && waterDist > 0.f && waterDist < dist;
@@ -196,7 +199,7 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
     } else if (raw == 0.f) {
         col = f.environment.w > 0.f ? scatteredLight(ray, f, skyMap) : skyRadiance(ray, f, map, skyMap);
     } else {
-        float3 relative = v * z;
+        float3 relative = isParallel ? parallelOffset(uv, raw, f) : v * z;
         float3 p = f.camera.xyz + relative;
         float4 a = float4(albedo.sample(pointEdge, uv));
         float4 fx = float4(effects.sample(pointEdge, uv));
@@ -208,7 +211,7 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
                      : visibility(p, n, f, shadowMap);
         shadow *= cloudShadow(p, f, probes);
         float materialAO = saturate(2.f * length(surface.xyz) - 1.f);
-        float ao = materialAO * ambientOcclusion(uv, relative, n, z, f, depth);
+        float ao = materialAO * ambientOcclusion(uv, relative, n, z, f, depth, Raster::features());
         if (Raster::features() & occludersFeature) {
             float open = openness(p, n, f, sh, bodies, capsules, bodyCount, Raster::features());
             if (Raster::features() & shadedLampsFeature)

@@ -111,10 +111,10 @@ struct FrameUniforms {
         viewProjection = view.viewProjection(aspectRatio: aspect)
         shadowMatrix = scene.sun.shadowMatrix
         camera = V4(view.position, time)
-        right = V4(view.right * (view.verticalSlope * aspect), 1 / Float(width))
-        up = V4(view.up * view.verticalSlope, 1 / Float(height))
-        forward = V4(view.forward, view.depthFactors.x)
-        sun = V4(scene.sun.direction, view.depthFactors.y)
+        right = V4(view.right * (view.halfHeight * aspect), 1 / Float(width))
+        up = V4(view.up * view.halfHeight, 1 / Float(height))
+        forward = V4(view.forward, view.depthTerms.x)
+        sun = V4(scene.sun.direction, view.depthTerms.y)
         atmosphere = [scene.haze, exp2(scene.exposure), scene.sun.shadowRadius, Float(mode.rawValue)]
         clouds = [layer?.base ?? 0, max(1, layer?.thickness ?? 1), layer?.coverage ?? 0, layer?.density ?? 0]
         water = [sea?.level ?? 0, sea?.waves ?? 0, sea?.absorption ?? 0, sea == nil ? 0 : 1]
@@ -271,11 +271,12 @@ struct RasterFeatures: OptionSet, Hashable {
     static let defocus = Self(rawValue: 1 << 2)
     static let blurredShadows = Self(rawValue: 1 << 3)
     static let shadedLamps = Self(rawValue: 1 << 4)
+    static let parallelProjection = Self(rawValue: 1 << 5)
 
     init(rawValue: UInt32) { self.rawValue = rawValue }
 
-    init(_ scene: Scene) {
-        self = []
+    init(_ scene: Scene, _ camera: Camera) {
+        self = camera.isPerspective ? [] : .parallelProjection
         if scene.occluders.contains(where: { !$0.capsules.isEmpty }) { insert(.occluders) }
         if contains(.occluders), scene.bakedLight != nil { insert(.shadedLamps) }
         if scene.filtersReflections { insert(.filteredReflections) }

@@ -112,7 +112,7 @@ extension Renderer {
     ) throws -> PathTracer {
         guard supportsPathTracing else { throw RenderError.rayTracingUnavailable }
         try validate(scene)
-        guard camera.isValid, (1...16384).contains(width), (1...16384).contains(height),
+        guard camera.isTraceable, (1...16384).contains(width), (1...16384).contains(height),
             width * height <= 16_777_216,
             (1...32).contains(settings.maxDepth), settings.aperture.isFinite, settings.aperture >= 0,
             (settings.focusDistance ?? 1) > 0, (settings.focusDistance ?? 1).isFinite,
@@ -375,7 +375,7 @@ public final class PathTracer {
     // radiance accumulator. Refitting the instance hierarchy preserves mesh storage.
     func integrate(_ sample: ExposureSample, paths: Int) throws {
         try validateAnimation(sample.scene)
-        guard sample.camera.isValid, sample.time.isFinite else { throw RenderError.invalidTrace }
+        guard sample.camera.isTraceable, sample.time.isFinite else { throw RenderError.invalidTrace }
         let camera =
             try sample.lens?.frame(sample.camera, aspectRatio: Float(width) / Float(height)) ?? sample.camera
         let lensSettings = sample.lens?.applying(to: settings) ?? settings

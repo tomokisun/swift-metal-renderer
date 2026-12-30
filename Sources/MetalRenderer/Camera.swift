@@ -23,6 +23,7 @@ public struct Camera: Sendable {
     public var near: Float
     /// The distance to the far plane.
     public var far: Float
+    public var orthographicHeight: Float?
 
     /// Creates a perspective camera facing the target.
     public init(
@@ -53,9 +54,16 @@ public struct Camera: Sendable {
         length_squared(position).isFinite && length_squared(target).isFinite && fieldOfView.isFinite
             && roll.isFinite
             && near.isFinite && near > 0 && far.isFinite && far > near
+            && orthographicHeight.map { $0 > 0 && $0.isFinite } ?? true
     }
 
+    var isPerspective: Bool { orthographicHeight == nil }
+
+    var isTraceable: Bool { isValid && isPerspective }
+
     var verticalSlope: Float { tan(max(1, min(fieldOfView, 175)) * (.pi / 360)) }
+
+    var halfHeight: Float { orthographicHeight.map { $0 / 2 } ?? verticalSlope }
 
     // With reversed Z, the near plane maps to 1. Far mountains retain sub-meter precision.
     var depthFactors: SIMD2<Float> {
@@ -64,9 +72,17 @@ public struct Camera: Sendable {
         return [n * f / (f - n), n / (f - n)]
     }
 
+    var depthTerms: SIMD2<Float> { isPerspective ? depthFactors : [far - near, far] }
+
     var viewMatrix: simd_float4x4 { worldToView(position, right, up, -forward) }
 
     func projectionMatrix(aspectRatio: Float) -> simd_float4x4 {
+        guard isPerspective else {
+            var projection = simd_float4x4(
+                diagonal: V4(1 / (halfHeight * max(aspectRatio, 0.001)), 1 / halfHeight, 1 / (far - near), 1))
+            projection[3].z = far / (far - near)
+            return projection
+        }
         let z = depthFactors
         let projection = simd_float4x4(
             diagonal: V4(

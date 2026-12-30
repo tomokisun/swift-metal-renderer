@@ -25,7 +25,7 @@ extension Renderer {
         scale: Float = 0.6, maxDepth: Int = 4
     ) throws -> LiveTracer {
         guard supportsLiveTracing else { throw RenderError.rayTracingUnavailable }
-        guard camera.isValid, (0.5...1).contains(scale), (1...16).contains(maxDepth),
+        guard camera.isTraceable, (0.5...1).contains(scale), (1...16).contains(maxDepth),
             (64...8192).contains(width), (64...8192).contains(height),
             width * height <= 16_777_216
         else { throw RenderError.invalidTrace }
@@ -177,7 +177,7 @@ public final class LiveTracer {
     private func encode(_ scene: Scene, camera: Camera, time: Float, to target: MTLTexture) throws
         -> MTLCommandBuffer
     {
-        guard camera.isValid, time.isFinite, target.device === film.renderer.device,
+        guard camera.isTraceable, time.isFinite, target.device === film.renderer.device,
             target.pixelFormat == .bgra8Unorm_srgb,
             target.width == width && target.height == height,
             target.textureType == .type2D, target.sampleCount == 1,

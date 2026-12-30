@@ -444,3 +444,7 @@ public struct Scene {
         self.exposure = exposure
     }
 }
+
+extension Scene {
+    var allowsParallelProjection: Bool { clouds == nil && ocean == nil && focus == nil }
+}

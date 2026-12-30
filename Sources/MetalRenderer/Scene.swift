@@ -210,9 +210,6 @@ public struct Material {
     public var refractionIndex: Float?
     /// Dielectric specular strength. Zero selects a Lambertian diffuse lobe.
     public var specular: Float = 1
-    /// Removes the surface and its shadow where the alpha of `texture` is lower. Ray tracers reject cutouts.
-    ///
-    /// Cutouts disable early depth rejection. Draw them after opaque models and keep their overlap small.
     public var alphaCutoff: Float?
 
     /// Creates an opaque material with optional procedural detail.
@@ -275,29 +272,22 @@ public struct Model {
     public var castsShadow = true
     /// Whether to draw back faces as well as front faces.
     public var isDoubleSided = false
-    /// Change this after rewriting the vertices of a deformable model to redraw its shadow.
     public var revision = 0
-    /// Optional colors that multiply the material color at every vertex. Ray tracers reject them.
     public var vertexColors: VertexColors?
 
     /// The number of triangles in the batch before culling.
     public var triangleCount: Int { indexCount / 3 * instanceCount }
 }
 
-/// One color per vertex, resident on one Metal device.
 public struct VertexColors {
     let buffer: MTLBuffer
     let count: Int
 }
 
-/// The radiance a distant surface fades to, away from the sun and toward it.
 public struct HazeColor: Equatable, Sendable {
-    /// The radiance opposite the sun.
     public var awayFromSun: SIMD3<Float>
-    /// The radiance in the direction of the sun.
     public var towardSun: SIMD3<Float>
 
-    /// Creates a haze color that changes with the angle to the sun.
     public init(awayFromSun: SIMD3<Float>, towardSun: SIMD3<Float>) {
         self.awayFromSun = awayFromSun
         self.towardSun = towardSun
@@ -326,7 +316,6 @@ public struct Scene {
     public var atmosphere = Atmosphere()
     /// The exponential aerial extinction coefficient per world unit.
     public var haze: Float
-    /// The color of the haze. A nil value selects the built-in blue aerial perspective.
     public var hazeColor: HazeColor?
     /// The exposure offset in photographic stops.
     public var exposure: Float

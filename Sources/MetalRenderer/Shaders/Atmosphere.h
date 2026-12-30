@@ -16,9 +16,9 @@ inline float3 horizonColor(float3 ray, float3 s) {
 }
 
 inline float3 airlight(float3 ray, float haze, constant Frame& f) {
-    if (f.hazeAway.w > 0.f) {
+    if (f.hazeAwayAndPresence.w > 0.f) {
         float facing = saturate(0.5f + 0.5f * dot(f.sun.xyz, ray));
-        return mix(f.hazeAway.rgb, f.hazeToward.rgb, facing * facing);
+        return mix(f.hazeAwayAndPresence.rgb, f.hazeToward.rgb, facing * facing);
     }
     return mix(float3(0.238f, 0.308f, 0.452f), horizonColor(ray, f.sun.xyz), haze * haze);
 }

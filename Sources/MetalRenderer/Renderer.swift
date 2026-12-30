@@ -48,7 +48,6 @@ public final class Renderer {
         try loader.makeModel(mesh: mesh, material: material, instances: instances)
     }
 
-    /// The queue that receives every frame. Commit vertex updates here before submitting the frame that draws them.
     public var commandQueue: MTLCommandQueue { queue }
 
     /// A stateless uploader that can prepare scenes on a background task.
@@ -350,13 +349,11 @@ public struct MeshLoader: Sendable {
             instanceCount: instances.count, material: material)
     }
 
-    /// Uploads RGBA8 colors for `Model.vertexColors`. RGB is encoded as sRGB and alpha is ignored.
     public func makeVertexColors(_ colors: [SIMD4<UInt8>]) throws -> VertexColors {
         guard !colors.isEmpty else { throw RenderError.invalidMesh }
         return try VertexColors(buffer: device.buffer(of: colors, label: "Vertex colors"), count: colors.count)
     }
 
-    /// Uploads triangles that several deformable models can share.
     public func makeTriangles(_ indices: [UInt32]) throws -> Triangles {
         guard let last = indices.max(), indices.count.isMultiple(of: 3) else { throw RenderError.invalidMesh }
         return try Triangles(
@@ -364,10 +361,6 @@ public struct MeshLoader: Sendable {
             vertexCount: Int(last) + 1)
     }
 
-    /// Draws `Vertex` records that the caller rewrites, usually with a compute kernel on `Renderer.commandQueue`.
-    ///
-    /// The buffer must use tracked hazards and keep a nonzero, finite normal in every indexed record.
-    /// Ray tracers reject deformable models.
     public func makeDeformableModel(
         vertices: MTLBuffer, triangles: Triangles, material: Material = Material()
     ) throws -> Model {
@@ -383,7 +376,6 @@ public struct MeshLoader: Sendable {
     }
 }
 
-/// Validated vertex indices, resident on one Metal device.
 public struct Triangles {
     let buffer: MTLBuffer
     let indexCount: Int

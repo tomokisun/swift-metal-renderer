@@ -47,4 +47,36 @@ struct CloudTests {
         let afterSwitch = try render(world.scene)
         #expect(neural.elementsEqual(afterSwitch))
     }
+
+    @Test func aRendererThatDrewCloudsDrawsAClearSkyLikeOneThatNeverDid() throws {
+        let used = try Renderer(quality: .fast)
+        let world = try Landscape.cumulus.makeWorld(using: used.loader, quality: .fast)
+        var clear = world.scene
+        clear.clouds = nil
+        func render(_ scene: Scene, by renderer: Renderer) throws -> Data {
+            let image = try renderer.snapshot(scene, camera: world.camera, width: 256, height: 144)
+            return try #require(image.dataProvider?.data) as Data
+        }
+        let untouched = try render(clear, by: Renderer(quality: .fast))
+        let cloudy = try render(world.scene, by: used)
+        for _ in 0..<3 {
+            #expect(try render(clear, by: used) == untouched)
+            #expect(try render(world.scene, by: used) == cloudy)
+        }
+    }
+
+    @Test func renderersMadeAtOnceDrawTheSamePicture() async throws {
+        let pictures = try await withThrowingTaskGroup(of: Data.self) { group in
+            for _ in 0..<4 {
+                group.addTask {
+                    let renderer = try Renderer(quality: .fast)
+                    let world = try Landscape.cumulus.makeWorld(using: renderer.loader, quality: .fast)
+                    let image = try renderer.snapshot(world.scene, camera: world.camera, width: 256, height: 144)
+                    return try #require(image.dataProvider?.data) as Data
+                }
+            }
+            return try await group.reduce(into: []) { $0.append($1) }
+        }
+        #expect(Set(pictures).count == 1)
+    }
 }

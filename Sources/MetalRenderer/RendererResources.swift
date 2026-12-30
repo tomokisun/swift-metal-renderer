@@ -495,20 +495,17 @@ struct Pipelines {
 }
 
 struct RenderTargets {
-    let albedo, normal, effects, depth, clouds, hdr: MTLTexture
+    let albedo, normal, effects, depth, hdr: MTLTexture
     let skyVisibility: MTLTexture?
     let quality: RenderQuality
 
     init(device: MTLDevice, width: Int, height: Int, quality: RenderQuality, usesSkylight: Bool) throws {
         self.quality = quality
-        let divisor = quality.cloudDivisor
         albedo = try device.texture("Albedo + metallic", .rgba16Float, width, height)
         normal = try device.texture("Normal + roughness", .rgba16Float, width, height)
         effects = try device.texture("Emission + specular", .rgba16Float, width, height)
         skyVisibility = usesSkylight ? try device.texture("Sky visibility", .r16Float, width, height) : nil
         depth = try device.texture("Scene depth", .depth32Float, width, height)
-        clouds = try device.texture(
-            "Cloud radiance", .rgba16Float, max(1, width / divisor), max(1, height / divisor))
         hdr = try device.texture("HDR", .rgba16Float, width, height)
     }
 }

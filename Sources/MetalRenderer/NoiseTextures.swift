@@ -1,10 +1,27 @@
 import Metal
+import Synchronization
 
 /// Seamless maps are generated once and reused by all scenes on this renderer.
-struct NoiseTextures {
-    let map, volume, slopes: MTLTexture
+final class NoiseTextures: @unchecked Sendable {
+    private struct Holder {
+        weak var textures: NoiseTextures?
+    }
 
-    init(queue: MTLCommandQueue, pipelines: Pipelines) throws {
+    private static let shelf = Mutex<[UInt64: Holder]>([:])
+
+    let map, volume, slopes: any MTLTexture
+
+    static func shared(bakingOn queue: MTLCommandQueue, with pipelines: Pipelines) throws -> NoiseTextures {
+        let device = queue.device
+        return try shelf.withLock { shelf in
+            if let ready = shelf[device.registryID]?.textures, ready.map.device === device { return ready }
+            let baked = try NoiseTextures(queue: queue, pipelines: pipelines)
+            shelf[device.registryID] = Holder(textures: baked)
+            return baked
+        }
+    }
+
+    private init(queue: MTLCommandQueue, pipelines: Pipelines) throws {
         func make(_ size: Int, volume: Bool) throws -> MTLTexture {
             let desc = MTLTextureDescriptor.texture2DDescriptor(
                 pixelFormat: .rgba8Unorm,

@@ -18,6 +18,7 @@ public final class Renderer {
     var diffusionPyramid: MTLTexture?
     var halo: MTLTexture?
     private var openness: MTLTexture?
+    private var cloudRadiance: MTLTexture?
     public private(set) var matte: MTLTexture?
     public var depth: MTLTexture? { targets?.depth }
 
@@ -44,7 +45,7 @@ public final class Renderer {
         cloudField = try CloudField(device: device)
         lensDefocus = LensDefocus(library: pipelines.library)
         sky = try SkyLookup(device: device)
-        noise = try NoiseTextures(queue: queue, pipelines: pipelines)
+        noise = try NoiseTextures.shared(bakingOn: queue, with: pipelines)
     }
 
     /// Uploads an indexed mesh once and batches its instances into one draw call per geometry pass.
@@ -211,6 +212,7 @@ public final class Renderer {
         {
             targets = try RenderTargets(
                 device: device, width: w, height: h, quality: quality, usesSkylight: usesSkylight)
+            cloudRadiance = nil
         }
         if shadow?.width != quality.shadowSize {
             shadowHistory = nil
@@ -371,7 +373,12 @@ public final class Renderer {
         let surfaces: [MTLTexture?] = [t.albedo, t.normal, t.effects, t.skyVisibility, matte]
         try drawModels(pass("Opaque surfaces", nil, colors: surfaces, depth: t.depth), shadows: false)
         if scene.clouds != nil && mode == .shaded {
-            let encoder = try pass("Volume integration", pipelines.clouds, colors: [t.clouds])
+            if cloudRadiance == nil {
+                let divisor = quality.cloudDivisor
+                cloudRadiance = try device.texture(
+                    "Cloud radiance", .rgba16Float, max(1, w / divisor), max(1, h / divisor))
+            }
+            let encoder = try pass("Volume integration", pipelines.clouds, colors: [cloudRadiance])
             encoder.setFragmentBuffer(cloudField.network, offset: 0, index: 1)
             fullscreen(encoder, [shape, noise.volume, t.depth, skyTexture, probes])
         }
@@ -446,7 +453,10 @@ public final class Renderer {
         lighting.setFragmentBuffer(scene.environmentMap?.irradiance ?? sky.zeroIrradiance, offset: 0, index: 3)
         fullscreen(
             lighting,
-            [t.albedo, t.normal, t.depth, shadow, t.clouds, noise.map, skyTexture, probes, t.effects, waterFlux])
+            [
+                t.albedo, t.normal, t.depth, shadow, cloudRadiance ?? noise.map, noise.map, skyTexture, probes,
+                t.effects, waterFlux,
+            ])
         var halo = mode == .shaded ? try diffusionTexture(for: t.hdr, command: command) : t.hdr
         if features.contains(.gatheredHalo) { halo = try gatheredHalo(from: halo, in: command) }
         var film = FilmUniforms(filmResponse, time: time)

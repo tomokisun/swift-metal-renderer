@@ -107,10 +107,14 @@ private func worldToView(_ p: V3, _ x: V3, _ y: V3, _ z: V3) -> simd_float4x4 {
 }
 
 extension Sun {
-    var shadowMatrix: simd_float4x4 {
+    var shadowAxes: simd_float3x3 {
         let z = direction
         let x = unit(cross([0, 1, 0], z), fallback: [1, 0, 0])
-        let y = cross(z, x)
+        return simd_float3x3(x, cross(z, x), z)
+    }
+
+    var shadowMatrix: simd_float4x4 {
+        let (x, y, z) = shadowAxes.columns
         let r = max(0.01, shadowRadius)
         var projection = simd_float4x4(diagonal: [1 / r, 1 / r, -0.25 / r, 1])
         projection[3].z = 0.5

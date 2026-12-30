@@ -16,6 +16,39 @@ inline float visibility(float3 p, float3 normal, constant Frame& f, depth2d<floa
     return mix(1.f, value * 0.125f, fade);
 }
 
+struct StillShadow {
+    float4x4 matrix;
+    float2 middle, reach, fades;
+    float texel, bias;
+};
+
+struct StillLight {
+    float visibility, coverage;
+};
+
+inline StillLight stillLight(float3 p, float3 normal, constant Frame& f, constant StillShadow& still,
+                             depth2d<float> shadow) {
+    constexpr sampler compare(coord::normalized, address::clamp_to_edge, filter::linear, compare_func::less_equal);
+    float3 offset = normal * (still.texel * (0.85f - 0.65f * saturate(dot(normal, f.sun.xyz))));
+    float3 clip = (still.matrix * float4(p + offset, 1.f)).xyz;
+    float2 inside = saturate((still.reach - abs(clip.xy - still.middle)) * still.fades);
+    float coverage = smoothstep(0.f, 1.f, min(inside.x, inside.y));
+    if (coverage <= 0.f || clip.z <= 0.f || clip.z >= 1.f || any(abs(clip.xy) >= 1.f)) return {1.f, 0.f};
+    float2 uv = float2(0.5f, -0.5f) * clip.xy + 0.5f;
+    float texel = 0.5f / float(shadow.get_width());
+    float lit = shadow.sample_compare(compare, uv + float2(-0.25f, 0.75f) * texel, clip.z - still.bias) +
+                shadow.sample_compare(compare, uv + float2(0.75f, 0.25f) * texel, clip.z - still.bias) +
+                shadow.sample_compare(compare, uv + float2(0.25f, -0.75f) * texel, clip.z - still.bias) +
+                shadow.sample_compare(compare, uv + float2(-0.75f, -0.25f) * texel, clip.z - still.bias);
+    return {lit * 0.25f, coverage};
+}
+
+inline float beyondTheMap(float3 p, constant Frame& f) {
+    float3 clip = (f.shadowMatrix * float4(p, 1.f)).xyz;
+    if (clip.z <= 0.f || clip.z >= 1.f) return 1.f;
+    return smoothstep(0.92f, 1.f, max(abs(clip.x), abs(clip.y)));
+}
+
 struct ShadowBlur {
     float metersPerMeterOfDrop, widestMeters;
 };
@@ -174,11 +207,13 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
                                 constant uint& bodyCount [[buffer(7)]],
                                 constant ShadowBlur& shadowBlur [[buffer(8)]],
                                 constant BakedLight& bakedLight [[buffer(9)]],
+                                constant StillShadow* stills [[buffer(10)]],
                                 texture2d<half> albedo [[texture(0)]], texture2d<half> normals [[texture(1)]],
                                 depth2d<float> depth [[texture(2)]], depth2d<float> shadowMap [[texture(3)]],
                                 texture2d<half> clouds [[texture(4)]], texture2d<half> map [[texture(5)]],
                                 texture2d<half> skyMap [[texture(6)]], texture3d<half> probes [[texture(7)]],
-                                texture2d<half> effects [[texture(8)]], texture2d<half> flux [[texture(9)]]) {
+                                texture2d<half> effects [[texture(8)]], texture2d<half> flux [[texture(9)]],
+                                array<depth2d<float>, 2> stillMaps [[texture(10)]]) {
     float2 uv = in.uv;
     bool isParallel = Raster::features() & parallelProjectionFeature;
     float3 v = isParallel ? f.forward.xyz : viewRay(uv, f);
@@ -209,6 +244,14 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
         shadow = Raster::features() & blurredShadowsFeature
                      ? blurredVisibility(p, n, in.position.xy, f, shadowBlur, shadowMap)
                      : visibility(p, n, f, shadowMap);
+        if (Raster::features() & stillShadowsFeature) {
+            float share = beyondTheMap(p, f);
+            for (int i = 0; i < 2 && share > 0.f; ++i) {
+                StillLight light = stillLight(p, n, f, stills[i], stillMaps[i]);
+                shadow += share * light.coverage * (light.visibility - 1.f);
+                share *= 1.f - light.coverage;
+            }
+        }
         shadow *= cloudShadow(p, f, probes);
         float materialAO = saturate(2.f * length(surface.xyz) - 1.f);
         float ao = materialAO * ambientOcclusion(uv, relative, n, z, f, depth, Raster::features());

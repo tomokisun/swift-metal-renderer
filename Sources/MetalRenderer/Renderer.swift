@@ -100,7 +100,9 @@ public final class Renderer {
             scene.sun.intensity >= 0, scene.sun.intensity.isFinite, scene.sun.azimuth.isFinite,
             scene.sun.elevation.isFinite, scene.sun.shadowRadius.isFinite, scene.sun.shadowRadius > 0,
             scene.sun.angularRadius.isFinite, scene.sun.angularRadius >= 0, scene.sun.angularRadius < 90,
-            length_squared(scene.sun.shadowCenter).isFinite, scene.sun.shadowBlur?.isValid ?? true
+            length_squared(scene.sun.shadowCenter).isFinite, scene.sun.shadowBlur?.isValid ?? true,
+            scene.sun.stillShadows.count <= StillShadow.limit,
+            scene.sun.stillShadows.allSatisfy(\.isValid)
         else { throw RenderError.invalidLights }
         if let haze = scene.hazeColor {
             guard length_squared(haze.awayFromSun).isFinite, length_squared(haze.towardSun).isFinite,
@@ -240,6 +242,7 @@ public final class Renderer {
             encoder.setDepthStencilState(shadows ? pipelines.shadowDepth : pipelines.depth)
             if shadows {
                 encoder.setDepthBias(1.5, slopeScale: 1.7, clamp: 0.005)
+                if !scene.sun.stillShadows.isEmpty { encoder.setDepthClipMode(.clamp) }
             } else {
                 encoder.setFragmentTexture(noise.map, index: 0)
                 encoder.setFragmentTexture(noise.slopes, index: 2)
@@ -321,6 +324,15 @@ public final class Renderer {
         if let baked = scene.bakedLight {
             baked.record.withUnsafeBytes { lighting.setFragmentBytes($0.baseAddress!, length: $0.count, index: 9) }
         }
+        if let first = scene.sun.stillShadows.first {
+            let layers = scene.sun.stillShadows
+            var records = (0..<StillShadow.limit).map { layers.indices.contains($0) ? layers[$0].record : .absent }
+            lighting.setFragmentBytes(
+                &records, length: MemoryLayout<StillShadow.Record>.stride * StillShadow.limit, index: 10)
+            for layer in 0..<StillShadow.limit {
+                lighting.setFragmentTexture((layers.dropFirst(layer).first ?? first).depth, index: 10 + layer)
+            }
+        }
         if var blur = scene.sun.shadowBlur {
             lighting.setFragmentBytes(&blur, length: MemoryLayout<ShadowBlur>.stride, index: 8)
         }
@@ -367,6 +379,47 @@ public final class Renderer {
         }
         shadowHistory = signature
         return command
+    }
+
+    func drawStillShadow(
+        _ shadow: StillShadow, of models: [Model], sun: Sun, into command: MTLCommandBuffer
+    ) throws {
+        let target = MTLRenderPassDescriptor(), length = MemoryLayout<DrawUniforms>.stride
+        target.depthAttachment.texture = shadow.depth
+        target.depthAttachment.loadAction = .clear
+        target.depthAttachment.storeAction = .store
+        target.depthAttachment.clearDepth = 1
+        guard let encoder = command.makeRenderCommandEncoder(descriptor: target) else {
+            throw RenderError.allocation("Still shadow")
+        }
+        defer { encoder.endEncoding() }
+        encoder.label = "Still shadow"
+        encoder.setFrontFacing(.counterClockwise)
+        encoder.setDepthStencilState(pipelines.shadowDepth)
+        encoder.setDepthBias(1.5, slopeScale: 1.7, clamp: 0.005)
+        encoder.setDepthClipMode(.clamp)
+        var scene = Scene()
+        scene.sun = sun
+        var frame = FrameUniforms(
+            scene: scene, camera: Camera(position: [0, 0, 1], target: .zero), time: 0, width: shadow.depth.width,
+            height: shadow.depth.height, mode: .shaded, quality: quality)
+        frame.shadowMatrix = shadow.matrix
+        encoder.setVertexBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 0)
+        for model in models where model.castsShadow {
+            var draw = DrawUniforms(model)
+            encoder.setRenderPipelineState(try pipelines.pipeline(for: model, shadows: true, features: []))
+            encoder.setCullMode(model.isDoubleSided ? .none : .back)
+            encoder.setVertexBytes(&draw, length: length, index: 1)
+            encoder.setVertexBuffer(model.vertices, offset: 0, index: 2)
+            encoder.setVertexBuffer(model.instances, offset: 0, index: 3)
+            if var cutoff = model.material.alphaCutoff {
+                encoder.setFragmentBytes(&cutoff, length: MemoryLayout<Float>.stride, index: 2)
+                encoder.setFragmentTexture(model.material.texture, index: 1)
+            }
+            encoder.drawIndexedPrimitives(
+                type: .triangle, indexCount: model.indexCount, indexType: .uint32, indexBuffer: model.indices,
+                indexBufferOffset: 0, instanceCount: model.instanceCount)
+        }
     }
 }
 
@@ -487,10 +540,12 @@ private struct ShadowSignature: Equatable {
         let texture: ObjectIdentifier?
     }
     let matrix: simd_float4x4
+    let reachesTheSun: Bool
     let casters: [Caster]
 
     init(scene: Scene, time: Float) {
         matrix = scene.sun.shadowMatrix
+        reachesTheSun = !scene.sun.stillShadows.isEmpty
         casters = scene.models.compactMap { model in
             guard model.castsShadow else { return nil }
             return Caster(

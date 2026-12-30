@@ -167,7 +167,7 @@ extension Model {
 }
 
 extension Scene {
-    fileprivate var isTraceable: Bool { sun.shadowBlur == nil && models.allSatisfy(\.isTraceable) }
+    fileprivate var isTraceable: Bool { sun.shadowBlur == nil && sun.stillShadows.isEmpty && models.allSatisfy(\.isTraceable) }
 }
 
 private func packed(_ p: V3) -> MTLPackedFloat3 {

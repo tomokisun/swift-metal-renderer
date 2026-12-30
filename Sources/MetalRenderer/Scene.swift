@@ -31,6 +31,7 @@ public struct Sun: Sendable {
     /// Half the width of the shadow map in world units.
     public var shadowRadius: Float
     public var shadowBlur: ShadowBlur?
+    public var stillShadows: [StillShadow] = []
     /// The direction from a surface toward the light.
     public var direction: SIMD3<Float> {
         let a = azimuth * (.pi / 180)

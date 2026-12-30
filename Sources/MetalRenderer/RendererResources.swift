@@ -273,6 +273,7 @@ struct RasterFeatures: OptionSet, Hashable {
     static let blurredShadows = Self(rawValue: 1 << 3)
     static let shadedLamps = Self(rawValue: 1 << 4)
     static let parallelProjection = Self(rawValue: 1 << 5)
+    static let stillShadows = Self(rawValue: 1 << 7)
 
     init(rawValue: UInt32) { self.rawValue = rawValue }
 
@@ -282,6 +283,7 @@ struct RasterFeatures: OptionSet, Hashable {
         if contains(.occluders), scene.bakedLight != nil { insert(.shadedLamps) }
         if scene.filtersReflections { insert(.filteredReflections) }
         if scene.sun.shadowBlur != nil { insert(.blurredShadows) }
+        if !scene.sun.stillShadows.isEmpty { insert(.stillShadows) }
     }
 
     var geometry: Self { intersection(.filteredReflections) }

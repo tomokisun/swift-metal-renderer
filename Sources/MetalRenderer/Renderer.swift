@@ -23,6 +23,7 @@ public final class Renderer {
     let sky: SkyLookup
     let waterLight = WaterLight()
     let cloudField: CloudField
+    private let lensDefocus: LensDefocus
     private var targets: RenderTargets?
     private var shadow: MTLTexture?
     private var shadowHistory: ShadowSignature?
@@ -36,6 +37,7 @@ public final class Renderer {
         self.queue = queue
         pipelines = try Pipelines(device: device)
         cloudField = try CloudField(device: device)
+        lensDefocus = LensDefocus(library: pipelines.library)
         sky = try SkyLookup(device: device)
         noise = try NoiseTextures(queue: queue, pipelines: pipelines)
     }
@@ -105,6 +107,7 @@ public final class Renderer {
                 haze.awayFromSun.min() >= 0, haze.towardSun.min() >= 0
             else { throw RenderError.invalidLights }
         }
+        guard scene.focus?.isValid ?? true else { throw RenderError.invalidResource }
         guard scene.occluders.count <= Occluder.limit,
             scene.occluders.reduce(0, { $0 + $1.capsules.count }) <= Occluder.capsuleLimit,
             scene.occluders.allSatisfy(\.isValid)
@@ -335,10 +338,21 @@ public final class Renderer {
             lighting,
             [t.albedo, t.normal, t.depth, shadow, t.clouds, noise.map, skyTexture, probes, t.effects, waterFlux])
         let halo = mode == .shaded ? try diffusionTexture(for: t.hdr, command: command) : t.hdr
-        let display = try pass("Display", pipelines.composite, colors: [output])
         var film = FilmUniforms(filmResponse, time: time)
-        display.setFragmentBytes(&film, length: MemoryLayout<FilmUniforms>.stride, index: 1)
-        fullscreen(display, [t.hdr, halo])
+        if mode == .shaded, let focus = scene.focus {
+            var lens = DefocusUniforms(focus, camera: camera, height: h, quality: quality)
+            let blurred = try lensDefocus.blur(
+                t.hdr, depth: t.depth, through: &lens, pipelines: pipelines, in: command
+            ) { try pass($0, $1, colors: [$2]) }
+            let display = try pass("Display through a lens", pipelines.defocusedDisplay(), colors: [output])
+            display.setFragmentBytes(&film, length: MemoryLayout<FilmUniforms>.stride, index: 1)
+            display.setFragmentBytes(&lens, length: MemoryLayout<DefocusUniforms>.stride, index: 2)
+            fullscreen(display, [t.hdr, halo, blurred, t.depth])
+        } else {
+            let display = try pass("Display", pipelines.composite, colors: [output])
+            display.setFragmentBytes(&film, length: MemoryLayout<FilmUniforms>.stride, index: 1)
+            fullscreen(display, [t.hdr, halo])
+        }
         shadowHistory = signature
         return command
     }

@@ -323,6 +323,20 @@ extension Occluder {
     }
 }
 
+public struct Focus: Equatable, Sendable {
+    public var distance: Float
+    public var apertureRadius: Float
+
+    public init(distance: Float, apertureRadius: Float) {
+        self.distance = distance
+        self.apertureRadius = apertureRadius
+    }
+
+    var isValid: Bool {
+        distance.isFinite && distance > 0 && apertureRadius.isFinite && apertureRadius >= 0
+    }
+}
+
 public struct HazeColor: Equatable, Sendable {
     public var awayFromSun: SIMD3<Float>
     public var towardSun: SIMD3<Float>
@@ -347,6 +361,7 @@ public struct Scene {
     public var environment: SIMD3<Float>?
     public var occluders: [Occluder] = []
     public var filtersReflections = false
+    public var focus: Focus?
     /// An optional volumetric cloud layer.
     public var clouds: CloudLayer?
     /// An optional ocean.

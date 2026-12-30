@@ -25,10 +25,13 @@ inline float3 tonemap(float3 x) {
     return saturate(x * (2.51f * x + 0.03f) / (x * (2.43f * x + 0.59f) + 0.14f));
 }
 #include "Film.h"
+#include "Defocus.h"
 
+template <typename Raster>
 fragment half4 compositeFragment(Screen in [[stage_in]], constant Frame& f [[buffer(0)]],
-                                 constant FilmResponse& film [[buffer(1)]], texture2d<half> hdr [[texture(0)]],
-                                 texture2d<half> pyramid [[texture(1)]]) {
+                                 constant FilmResponse& film [[buffer(1)]], constant Defocus& lens [[buffer(2)]],
+                                 texture2d<half> hdr [[texture(0)]], texture2d<half> pyramid [[texture(1)]],
+                                 texture2d<half> blurred [[texture(2)]], depth2d<float> depth [[texture(3)]]) {
     float2 uv = in.uv, pixel = float2(f.right.w, f.up.w);
     float3 c = float3(hdr.sample(linearEdge, uv).rgb);
     if (f.atmosphere.w > 0.f) return half4(half3(c), 1.h);
@@ -46,6 +49,7 @@ fragment half4 compositeFragment(Screen in [[stage_in]], constant Frame& f [[buf
                             float3(hdr.sample(linearEdge, uv + dir / 6.f).rgb));
         if (luma(aa) >= lo && luma(aa) <= hi) c = mix(c, aa, 0.69f);
     }
+    if (Raster::features() & defocusFeature) c = defocused(c, uv, lens, f, blurred, depth);
     if (film.shadows.w > 0.f) return half4(half3(printFilm(c, uv, f, film, pyramid)), 1.h);
     float2 r = (uv - 0.5f);
     c *= f.atmosphere.y * (1.04f - 0.32f * dot(r, r));
@@ -53,6 +57,11 @@ fragment half4 compositeFragment(Screen in [[stage_in]], constant Frame& f [[buf
     c += (interleaved(in.position.xy) - 0.5f) * 0.004f;
     return half4(half3(saturate(c)), 1.h);
 }
+
+using CompositeFragment = decltype(compositeFragment<PlainRaster>);
+template [[host_name("compositeFragment")]] fragment CompositeFragment compositeFragment<PlainRaster>;
+template [[host_name("specializedCompositeFragment")]] fragment CompositeFragment
+    compositeFragment<SpecializedRaster>;
 
 #if !defined(__APPLE_EMBEDDED_SIMULATOR__)
 #include <metal_raytracing>

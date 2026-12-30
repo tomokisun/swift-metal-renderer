@@ -65,6 +65,7 @@ constant float pi = 3.14159265359f;
 constant uint rasterFeatures [[function_constant(1)]];
 constant uint occludersFeature = 1u << 0;
 constant uint filteredReflectionsFeature = 1u << 1;
+constant uint defocusFeature = 1u << 2;
 
 struct PlainRaster {
     static uint features() {

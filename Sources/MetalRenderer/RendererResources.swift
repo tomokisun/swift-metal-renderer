@@ -242,7 +242,7 @@ extension MTLDevice {
         for header in [
             "Shared.h", "Noise.h", "Materials.h", "Environment.h", "ScatteringSky.h", "CloudField.h",
             "Atmosphere.h", "CloudTransport.h", "Ocean.h", "Occluders.h", "Lighting.h", "Scattering.h", "PathTracing.h",
-            "Temporal.h", "Film.h",
+            "Temporal.h", "Film.h", "Defocus.h",
         ] {
             let body = try read(header)
             source = source.replacingOccurrences(
@@ -257,6 +257,7 @@ struct RasterFeatures: OptionSet, Hashable {
     let rawValue: UInt32
     static let occluders = Self(rawValue: 1 << 0)
     static let filteredReflections = Self(rawValue: 1 << 1)
+    static let defocus = Self(rawValue: 1 << 2)
 
     init(rawValue: UInt32) { self.rawValue = rawValue }
 
@@ -377,6 +378,11 @@ struct Pipelines {
             try specialized.pipeline(
                 "fullscreen", "specializedLightingFragment", features, colors: [.rgba16Float])
         }
+    }
+
+    func defocusedDisplay() throws -> MTLRenderPipelineState {
+        try specialized.pipeline(
+            "fullscreen", "specializedCompositeFragment", .defocus, colors: [.bgra8Unorm_srgb])
     }
 
     func pipeline(for model: Model, shadows: Bool, features: RasterFeatures) throws -> MTLRenderPipelineState {

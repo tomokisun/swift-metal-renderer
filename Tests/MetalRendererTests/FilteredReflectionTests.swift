@@ -9,14 +9,15 @@ struct FilteredReflectionTests {
 
     init() throws { renderer = try Renderer(quality: .fast) }
 
-    private func levels(_ models: [Model], isFiltered: Bool, change: (inout Scene) throws -> Void = { _ in }) throws
-        -> [Int]
-    {
+    private func levels(
+        _ models: [Model], isFiltered: Bool, from view: Camera? = nil,
+        change: (inout Scene) throws -> Void = { _ in }
+    ) throws -> [Int] {
         var scene = Scene(models: models, haze: 0)
         scene.sun.intensity = 0
         scene.filtersReflections = isFiltered
         try change(&scene)
-        let image = try renderer.snapshot(scene, camera: camera, width: 128, height: 128)
+        let image = try renderer.snapshot(scene, camera: view ?? camera, width: 128, height: 128)
         let pixels = Array(try #require(image.dataProvider?.data) as Data)
         return stride(from: 1, to: pixels.count, by: 4).map { Int(pixels[$0]) }
     }
@@ -58,15 +59,11 @@ struct FilteredReflectionTests {
             pixels: Array(repeating: [1, 1, 1], count: 64 * 32), width: 64, height: 32)
         let ball = try renderer.makeModel(
             mesh: .sphere(radius: 1), material: Material(color: [0.01, 0.01, 0.01], roughness: 0.75))
-        func rim(isFiltered: Bool) throws -> Int {
-            let shown = try levels([ball], isFiltered: isFiltered) {
-                $0.environmentMap = sky
-                $0.exposure = -1
-            }
-            let middle = 64 * 128 + 64
-            return (shown[middle + 30..<middle + 44].max() ?? 0) - shown[middle]
-        }
-        #expect(try rim(isFiltered: true) * 3 < rim(isFiltered: false))
+        let rim = Camera(position: camera.position, target: [0.96, 0, 0], fieldOfView: 2)
+        let pale = try levels([ball], isFiltered: false, from: rim) { $0.environmentMap = sky }
+        let dark = try levels([ball], isFiltered: true, from: rim) { $0.environmentMap = sky }
+        let outline = 64 * 128 + 126
+        #expect(dark[outline] * 2 < pale[outline])
     }
 
     @Test func flatFloorUnderAPlainSkyKeepsItsPixels() throws {

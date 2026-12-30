@@ -263,6 +263,10 @@ public final class Renderer {
         }
         let bodies = scene.occluders.filter { !$0.capsules.isEmpty }
         if shortcuts.contains(.coarseOcclusion), mode == .shaded { features.insert(.coarseOcclusion) }
+        if shortcuts.contains(.decidedShadows) { features.insert(.decidedShadows) }
+        if shortcuts.contains(.tiledOccluders), (1...OccluderTiles.widestField).contains(bodies.count) {
+            features.insert(.tiledOccluders)
+        }
         let furs = FurRack(scene)
         var transmissions = [TransmissionRecord]()
         func drawModels(_ encoder: MTLRenderCommandEncoder, shadows: Bool) throws {

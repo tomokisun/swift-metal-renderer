@@ -79,6 +79,7 @@ constant uint furFeature = 1u << 10;
 constant uint gatheredHaloFeature = 1u << 11;
 constant uint coarseOcclusionFeature = 1u << 12;
 constant uint tiledOccludersFeature = 1u << 13;
+constant uint decidedShadowsFeature = 1u << 14;
 constant bool storesSkyVisibility = (rasterFeatures & skylightFieldFeature) != 0u;
 
 struct SpecializedSurface {

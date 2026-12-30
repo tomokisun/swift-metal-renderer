@@ -1,4 +1,4 @@
-inline float visibility(float3 p, float3 normal, constant Frame& f, depth2d<float> shadow) {
+inline float visibility(float3 p, float3 normal, constant Frame& f, depth2d<float> shadow, uint features = 0u) {
     constexpr sampler compare(coord::normalized, address::clamp_to_edge, filter::linear, compare_func::less_equal);
     float texel = 1.f / float(shadow.get_width());
     float3 offset = normal * (f.atmosphere.z * texel * (1.7f - 1.3f * saturate(dot(normal, f.sun.xyz))));
@@ -8,6 +8,16 @@ inline float visibility(float3 p, float3 normal, constant Frame& f, depth2d<floa
     if (fade <= 0.f || clip.z <= 0.f || clip.z >= 1.f) return 1.f;
     float value = 0.f;
     float bias = 0.13f * texel;
+    if (features & decidedShadowsFeature) {
+        for (uint i = 0u; i < 8u; ++i) {
+            uint turn = (i + 5u) % 8u;
+            if (i == 4u && (value == 0.f || value == 4.f)) return mix(1.f, value * 0.25f, fade);
+            float a = float(turn) * 2.39996f;
+            float2 delta = float2(cos(a), sin(a)) * (texel * 0.61f * sqrt(float(turn) + 0.25f));
+            value += shadow.sample_compare(compare, uv + delta, clip.z - bias);
+        }
+        return mix(1.f, value * 0.125f, fade);
+    }
     for (int i = 0; i < 8; ++i) {
         float a = float(i) * 2.39996f;
         float2 delta = float2(cos(a), sin(a)) * (texel * 0.61f * sqrt(float(i) + 0.25f));
@@ -383,7 +393,7 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
         else
             shadow = Raster::features() & blurredShadowsFeature
                          ? blurredVisibility(p, shadowNormal, in.position.xy, f, shadowBlur, shadowMap)
-                         : visibility(p, shadowNormal, f, shadowMap);
+                         : visibility(p, shadowNormal, f, shadowMap, Raster::features());
         if (Raster::features() & stillShadowsFeature) {
             float share = beyondTheMap(p, f);
             for (int i = 0; i < 2 && share > 0.f; ++i) {

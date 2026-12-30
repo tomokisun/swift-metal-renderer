@@ -290,6 +290,7 @@ struct RasterFeatures: OptionSet, Hashable {
     static let gatheredHalo = Self(rawValue: 1 << 11)
     static let coarseOcclusion = Self(rawValue: 1 << 12)
     static let tiledOccluders = Self(rawValue: 1 << 13)
+    static let decidedShadows = Self(rawValue: 1 << 14)
 
     init(rawValue: UInt32) { self.rawValue = rawValue }
 

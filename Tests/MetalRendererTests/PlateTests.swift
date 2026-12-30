@@ -297,11 +297,14 @@ struct PlateTests {
         try expectLight(image(scene), .init(repeating: 0.5 * exp(-0.95)))
     }
 
+    private static let halfSunAtHalfRightAngle =
+        SIMD3<Float>(1, 0.965, 0.885) * (0.5 * sqrt(0.5) * (1.42 + 0.45 * (1 - sqrt(0.5))))
+
     @Test("窓の形の外では馬に日が当たらない")
     func sunlightPassesOnlyThroughTheGate() throws {
         var scene = try scene(plate(), models: [surface()])
         scene.sun.intensity = 0.5
-        let day = SIMD3<Float>(1, 0.965, 0.885) * (0.5 * sqrt(0.5) * (1.42 + 0.45 * (1 - sqrt(0.5))))
+        let day = Self.halfSunAtHalfRightAngle
         try expectLight(image(scene), day, x: 16)
         let opening = try strip([Float16(0), 1], format: .r16Float)
         scene.plate?.gate = Plate.Gate(
@@ -310,6 +313,33 @@ struct PlateTests {
         try expectLight(pixels, .zero, x: 16)
         try expectLight(pixels, day * 0.5)
         try expectLight(pixels, day, x: 48)
+    }
+
+    @Test("斜めに差す日は、幕を太陽の向きにずらして読む", arguments: [(2, false), (-2, true)] as [(Float, Bool)])
+    func sunlightReachesABodyAlongTheSlantOfTheGate(slant: Float, isLit: Bool) throws {
+        var scene = try scene(plate(), models: [surface(at: -1)])
+        scene.sun.intensity = 0.5
+        scene.plate?.gate = Plate.Gate(
+            center: .zero, right: [1, 0, slant], up: [0, 2, 0], slantedToward: normalize([-slant, 0, 1]), halfWidth: 3,
+            opening: try strip([Float16(0), 1], format: .r16Float))
+        try expectLight(image(scene), isLit ? Self.halfSunAtHalfRightAngle : .zero)
+    }
+
+    @Test("斜めの幕でも、太陽の向きと合わない軸や、つぶれた軸は断る")
+    func rejectsASlantedGateThatDoesNotFollowTheSun() throws {
+        let changes: [(inout Plate.Gate) -> Void] = [
+            { $0.right = [1, 0, 0] }, { $0.up = [0, 2, 1] }, { $0.up = $0.right }, { $0.right = .zero },
+            { $0.right.x = .nan }, { $0.slantedToward = [-2, 0, 1] }, { $0.slantedToward = nil },
+        ]
+        let gate = try Plate.Gate(
+            center: .zero, right: [1, 0, 2], up: [0, 2, 0], slantedToward: normalize([-2, 0, 1]), halfWidth: 3,
+            opening: solid(.one))
+        for change in changes {
+            var plate = try plate()
+            plate.gate = gate
+            change(&plate.gate!)
+            #expect(throws: RenderError.invalidResource) { try image(scene(plate)) }
+        }
     }
 
     @Test("静止物の2枚目の影と手前の覆いを同時に使える")

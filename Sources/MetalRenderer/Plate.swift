@@ -53,21 +53,30 @@ public struct Plate {
 
     public struct Gate {
         public var center, right, up: SIMD3<Float>
+        public var slantedToward: SIMD3<Float>?
         public var halfWidth: Float
         public var opening: MTLTexture
 
         public init(
-            center: SIMD3<Float>, right: SIMD3<Float>, up: SIMD3<Float>, halfWidth: Float, opening: MTLTexture
+            center: SIMD3<Float>, right: SIMD3<Float>, up: SIMD3<Float>, slantedToward: SIMD3<Float>? = nil,
+            halfWidth: Float, opening: MTLTexture
         ) {
             self.center = center
             self.right = right
             self.up = up
+            self.slantedToward = slantedToward
             self.halfWidth = halfWidth
             self.opening = opening
         }
 
         var isValid: Bool {
-            length_squared(center).isFinite && orthonormal(right, up) && halfWidth.isFinite && halfWidth > 0
+            length_squared(center).isFinite && hasValidAxes && halfWidth.isFinite && halfWidth > 0
+        }
+
+        private var hasValidAxes: Bool {
+            guard let sun = slantedToward else { return orthonormal(right, up) }
+            return abs(length_squared(sun) - 1) < 1e-4 && spansPlane(right, up)
+                && abs(dot(right, sun)) < 1e-4 * length(right) && abs(dot(up, sun)) < 1e-4 * length(up)
         }
     }
 
@@ -239,4 +248,9 @@ public struct Plate {
 
 private func orthonormal(_ a: V3, _ b: V3) -> Bool {
     abs(length_squared(a) - 1) < 1e-4 && abs(length_squared(b) - 1) < 1e-4 && abs(dot(a, b)) < 1e-4
+}
+
+private func spansPlane(_ a: V3, _ b: V3) -> Bool {
+    let normal = length_squared(cross(a, b))
+    return normal.isFinite && normal > 1e-6
 }

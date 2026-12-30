@@ -141,9 +141,11 @@ struct PointLight {
     float4 intensity;
 };
 
-inline float3 glossyEnvironment(float3 r, float rough, float3 irradiance, constant Frame& f, texture2d<half> map) {
+inline float3 glossyEnvironment(float3 r, float rough, float3 irradiance, constant Frame& f, texture2d<half> map,
+                                 float scale = 1.f, bool filtered = true) {
     float coneWidthInTexels = square(rough) * float(map.get_width()) / (2.f * pi);
-    float3 blurred = environmentRadiance(r, f, map, log2(max(1.f, coneWidthInTexels)));
+    float mip = filtered ? log2(max(1.f, coneWidthInTexels)) : rough * rough * float(map.get_num_mip_levels() - 1);
+    float3 blurred = environmentRadiance(r, f, map, mip) * scale;
     return mix(blurred, irradiance, smoothstep(0.6f, 1.f, rough));
 }
 
@@ -194,6 +196,28 @@ inline float3 illuminate(float3 n, float3 eye, float3 color, float metal, float 
     return direct + indirect;
 }
 
+inline float3 illuminateOnPlate(float3 p, float3 n, float3 eye, float3 color, float metal, float rough,
+                                float shadow, float ao, float specular, constant Frame& f, texture2d<half> around,
+                                constant float4* sh, constant Plate& plate, constant float4* coefficients,
+                                bool filtered) {
+    float3 sunlight = f.illumination.x * solarTint(f) * (1.42f + 0.45f * saturate(1.f - f.sun.y));
+    float3 direct = brdf(n, eye, color, metal, rough, f.sun.xyz, specular) * shadow * sunlight;
+    float3 r = reflect(-eye, n);
+    PlateLight light = plateLight(p, n, r, plate, coefficients);
+    float3 reflection = light.reflected;
+    if (f.environment.w > 1.5f) {
+        float scale = reflectionScale(light.reflected, diffuseEnvironment(r, f, sh));
+        reflection = glossyEnvironment(r, rough, light.reflected, f, around, scale, filtered);
+    }
+    float nv = saturate(dot(n, eye));
+    float3 f0 = mix(float3(0.04f * specular), color, saturate(metal));
+    float3 reflectance = filtered ? glossyReflectance(f0, rough, nv)
+                                  : (f0 + (max(float3(1.f - rough), f0) - f0) * pow5(1.f - nv)) *
+                                        (1.f - 0.5f * rough);
+    float3 diffuse = (1.f - saturate(metal)) * color * light.diffuse;
+    return direct + (diffuse + reflectance * reflection) * ao * smoothstep(-0.22f, 0.08f, f.sun.y);
+}
+
 inline float3 facingViewer(float3 n, float3 ray) {
     return normalize(n - ray * max(0.f, 0.02f + dot(n, ray)));
 }
@@ -208,12 +232,18 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
                                 constant ShadowBlur& shadowBlur [[buffer(8)]],
                                 constant BakedLight& bakedLight [[buffer(9)]],
                                 constant StillShadow* stills [[buffer(10)]],
+                                constant Plate& plate [[buffer(11)]],
+                                constant float4* gridCoefficients [[buffer(12)]],
                                 texture2d<half> albedo [[texture(0)]], texture2d<half> normals [[texture(1)]],
                                 depth2d<float> depth [[texture(2)]], depth2d<float> shadowMap [[texture(3)]],
                                 texture2d<half> clouds [[texture(4)]], texture2d<half> map [[texture(5)]],
                                 texture2d<half> skyMap [[texture(6)]], texture3d<half> probes [[texture(7)]],
                                 texture2d<half> effects [[texture(8)]], texture2d<half> flux [[texture(9)]],
-                                array<depth2d<float>, 2> stillMaps [[texture(10)]]) {
+                                array<depth2d<float>, 2> stillMaps [[texture(10)]],
+                                texture2d<half> plateRoom [[texture(12)]], texture2d<half> plateSun [[texture(13)]],
+                                texture2d<float> plateNearness [[texture(14)]],
+                                texture2d<half> plateShade [[texture(15)]],
+                                texture2d<half> plateGate [[texture(16)]]) {
     float2 uv = in.uv;
     bool isParallel = Raster::features() & parallelProjectionFeature;
     float3 v = isParallel ? f.forward.xyz : viewRay(uv, f);
@@ -232,7 +262,8 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
         col = oceanRadiance(uv, ray, waterDist, dist, f, map, albedo, depth, clouds, skyMap, probes, flux, n);
         dist = waterDist;
     } else if (raw == 0.f) {
-        col = f.environment.w > 0.f ? scatteredLight(ray, f, skyMap) : skyRadiance(ray, f, map, skyMap);
+        if (!(Raster::features() & plateFeature))
+            col = f.environment.w > 0.f ? scatteredLight(ray, f, skyMap) : skyRadiance(ray, f, map, skyMap);
     } else {
         float3 relative = isParallel ? parallelOffset(uv, raw, f) : v * z;
         float3 p = f.camera.xyz + relative;
@@ -253,6 +284,7 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
             }
         }
         shadow *= cloudShadow(p, f, probes);
+        if (Raster::features() & plateFeature) shadow *= gateOpening(p, plate, plateGate);
         float materialAO = saturate(2.f * length(surface.xyz) - 1.f);
         float ao = materialAO * ambientOcclusion(uv, relative, n, z, f, depth, Raster::features());
         if (Raster::features() & occludersFeature) {
@@ -261,8 +293,13 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
                 open = bakedLightLeft(p, n, open, bakedLight, bodies, capsules, bodyCount);
             ao = min(ao, materialAO * open);
         }
-        col = illuminate(n, -ray, a.xyz, a.w, surface.w, shadow, ao, fx.w, f, skyMap, sh, Raster::features()) +
-              fx.rgb;
+        if (Raster::features() & plateFeature) {
+            col = illuminateOnPlate(p, n, -ray, a.xyz, a.w, surface.w, shadow, ao, fx.w, f, skyMap, sh, plate,
+                                    gridCoefficients, Raster::features() & filteredReflectionsFeature) + fx.rgb;
+        } else {
+            col = illuminate(n, -ray, a.xyz, a.w, surface.w, shadow, ao, fx.w, f, skyMap, sh, Raster::features()) +
+                  fx.rgb;
+        }
         for (uint i = 0; i < counts.x; ++i) {
             float4 source = lights[i].positionRange;
             float3 delta = source.xyz - p;
@@ -288,6 +325,36 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
         }
         float haze = 1.f - exp(-dist * f.atmosphere.x);
         col = mix(col, airlight(ray, haze, f), haze);
+    }
+    if (Raster::features() & plateFeature) {
+        float2 at = plateUV(v, plate);
+        float4 room = float4(plateRoom.sample(linearEdge, at));
+        float q = plateNearness.sample(linearEdge, at).r;
+        float reach = plate.forwardAndReach.w;
+        if (raw == 0.f || (room.a > 0.f && q > reach / z)) {
+            float3 sunlit = float3(plateSun.sample(linearEdge, at).rgb);
+            float3 background;
+            if (q <= plate.swayNearness) {
+                background = swayingRadiance(room.rgb + sunlit, at, f.camera.w, plate.swayNearness, plateRoom,
+                                              plateSun, plateNearness, plateShade);
+            } else {
+                float3 p = f.camera.xyz + v * (reach / q);
+                float kept = 1.f;
+                if (plate.usesBodies) {
+                    if (Raster::features() & occludersFeature) {
+                        float3 up = float3(0.f, 1.f, 0.f);
+                        kept = openness(p, up, f, sh, bodies, capsules, bodyCount, Raster::features());
+                    }
+                } else {
+                    kept = bakedShade(p, f.sun.xyz, at, plate, plateShade);
+                }
+                float lit = Raster::features() & blurredShadowsFeature
+                                ? blurredVisibility(p, f.sun.xyz, in.position.xy, f, shadowBlur, shadowMap)
+                                : visibility(p, f.sun.xyz, f, shadowMap);
+                background = room.rgb * kept * (1.f - plate.bounce * (1.f - lit)) + sunlit * lit;
+            }
+            col = raw == 0.f ? background : mix(col, background, saturate(room.a));
+        }
     }
     if (mode == 1) col = n * 0.5f + 0.5f;
     if (mode == 2) col = float3(1.f - saturate(log2(dist + 1.f) / log2(f.options.w + 1.f)));

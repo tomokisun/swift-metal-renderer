@@ -69,6 +69,7 @@ constant uint defocusFeature = 1u << 2;
 constant uint blurredShadowsFeature = 1u << 3;
 constant uint shadedLampsFeature = 1u << 4;
 constant uint parallelProjectionFeature = 1u << 5;
+constant uint plateFeature = 1u << 6;
 constant uint stillShadowsFeature = 1u << 7;
 
 struct PlainRaster {

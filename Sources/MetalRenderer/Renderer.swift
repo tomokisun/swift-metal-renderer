@@ -110,6 +110,11 @@ public final class Renderer {
             else { throw RenderError.invalidLights }
         }
         guard scene.focus?.isValid ?? true else { throw RenderError.invalidResource }
+        if let plate = scene.plate {
+            guard scene.ocean == nil, scene.clouds == nil, plate.isValid(on: device) else {
+                throw RenderError.invalidResource
+            }
+        }
         guard scene.occluders.count <= Occluder.limit,
             scene.occluders.reduce(0, { $0 + $1.capsules.count }) <= Occluder.capsuleLimit,
             scene.occluders.allSatisfy(\.isValid), scene.bakedLight?.isValid ?? true
@@ -186,6 +191,7 @@ public final class Renderer {
             output.textureType == .type2D, output.sampleCount == 1,
             output.usage.contains(.renderTarget) || output.usage == .unknown
         else { throw RenderError.invalidResource }
+        guard scene.plate?.lens.matchesEye(of: camera) ?? true else { throw RenderError.invalidResource }
         try validate(scene)
         let w = output.width, h = output.height
         if targets?.hdr.width != w || targets?.hdr.height != h || targets?.quality != quality {
@@ -333,6 +339,7 @@ public final class Renderer {
                 lighting.setFragmentTexture((layers.dropFirst(layer).first ?? first).depth, index: 10 + layer)
             }
         }
+        scene.plate?.bind(to: lighting)
         if var blur = scene.sun.shadowBlur {
             lighting.setFragmentBytes(&blur, length: MemoryLayout<ShadowBlur>.stride, index: 8)
         }
@@ -562,7 +569,7 @@ private struct ShadowSignature: Equatable {
 }
 
 extension MTLPixelFormat {
-    fileprivate var isSampleableColor: Bool {
+    var isSampleableColor: Bool {
         switch self {
         case .invalid, .depth16Unorm, .depth32Float, .depth32Float_stencil8, .stencil8, .x32_stencil8,
             .r8Uint, .r8Sint, .r16Uint, .r16Sint, .r32Uint, .r32Sint, .rg8Uint, .rg8Sint, .rg16Uint, .rg16Sint,

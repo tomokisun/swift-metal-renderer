@@ -252,7 +252,7 @@ extension MTLDevice {
         var source = try read("Renderer.metal")
         for header in [
             "Shared.h", "Noise.h", "Materials.h", "Environment.h", "ScatteringSky.h", "CloudField.h",
-            "Atmosphere.h", "CloudTransport.h", "Ocean.h", "Occluders.h", "Lighting.h", "Scattering.h",
+            "Atmosphere.h", "CloudTransport.h", "Ocean.h", "Occluders.h", "Plate.h", "Lighting.h", "Scattering.h",
             "PathTracing.h",
             "Temporal.h", "Film.h", "Defocus.h",
         ] {
@@ -273,6 +273,7 @@ struct RasterFeatures: OptionSet, Hashable {
     static let blurredShadows = Self(rawValue: 1 << 3)
     static let shadedLamps = Self(rawValue: 1 << 4)
     static let parallelProjection = Self(rawValue: 1 << 5)
+    static let plate = Self(rawValue: 1 << 6)
     static let stillShadows = Self(rawValue: 1 << 7)
 
     init(rawValue: UInt32) { self.rawValue = rawValue }
@@ -283,6 +284,7 @@ struct RasterFeatures: OptionSet, Hashable {
         if contains(.occluders), scene.bakedLight != nil { insert(.shadedLamps) }
         if scene.filtersReflections { insert(.filteredReflections) }
         if scene.sun.shadowBlur != nil { insert(.blurredShadows) }
+        if scene.plate != nil { insert(.plate) }
         if !scene.sun.stillShadows.isEmpty { insert(.stillShadows) }
     }
 

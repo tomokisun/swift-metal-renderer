@@ -315,6 +315,11 @@ public struct Capsule: Equatable, Sendable {
         self.startRadius = startRadius
         self.endRadius = endRadius
     }
+
+    var isValid: Bool {
+        length_squared(start).isFinite && length_squared(end).isFinite && startRadius.isFinite
+            && endRadius.isFinite && startRadius > 0 && endRadius > 0
+    }
 }
 
 public struct Occluder: Equatable, Sendable {
@@ -335,10 +340,7 @@ public struct Occluder: Equatable, Sendable {
 extension Occluder {
     var isValid: Bool {
         reach.isFinite && reach > 0 && skin.isFinite && skin > 0
-            && capsules.allSatisfy {
-                length_squared($0.start).isFinite && length_squared($0.end).isFinite && $0.startRadius.isFinite
-                    && $0.endRadius.isFinite && $0.startRadius > 0 && $0.endRadius > 0
-            }
+            && capsules.allSatisfy(\.isValid)
     }
 }
 
@@ -416,6 +418,7 @@ public struct Scene {
     public var environment: SIMD3<Float>?
     public var occluders: [Occluder] = []
     public var bakedLight: BakedLight?
+    public var plate: Plate?
     public var filtersReflections = false
     public var focus: Focus?
     /// An optional volumetric cloud layer.
@@ -448,5 +451,5 @@ public struct Scene {
 }
 
 extension Scene {
-    var allowsParallelProjection: Bool { clouds == nil && ocean == nil && focus == nil }
+    var allowsParallelProjection: Bool { clouds == nil && ocean == nil && focus == nil && plate == nil }
 }

@@ -253,8 +253,55 @@ extension MTLDevice {
     }
 }
 
+struct RasterFeatures: OptionSet, Hashable {
+    let rawValue: UInt32
+    static let occluders = Self(rawValue: 1 << 0)
+    static let filteredReflections = Self(rawValue: 1 << 1)
+
+    init(rawValue: UInt32) { self.rawValue = rawValue }
+
+    init(_ scene: Scene) {
+        self = []
+        if scene.occluders.contains(where: { !$0.capsules.isEmpty }) { insert(.occluders) }
+        if scene.filtersReflections { insert(.filteredReflections) }
+    }
+
+    var geometry: Self { intersection(.filteredReflections) }
+}
+
+final class SpecializedPipelines {
+    private struct Key: Hashable {
+        let vertex, fragment: String
+        let features: RasterFeatures
+    }
+    private let library: MTLLibrary
+    private var states: [Key: MTLRenderPipelineState] = [:]
+
+    init(library: MTLLibrary) { self.library = library }
+
+    func pipeline(
+        _ vertex: String, _ fragment: String, _ features: RasterFeatures, colors: [MTLPixelFormat],
+        depth: Bool = false
+    ) throws -> MTLRenderPipelineState {
+        let key = Key(vertex: vertex, fragment: fragment, features: features)
+        if let state = states[key] { return state }
+        let constants = MTLFunctionConstantValues(), desc = MTLRenderPipelineDescriptor()
+        var mask = features.rawValue
+        constants.setConstantValue(&mask, type: .uint, index: 1)
+        desc.label = "\(fragment) \(features.rawValue)"
+        desc.vertexFunction = library.makeFunction(name: vertex)
+        desc.fragmentFunction = try library.makeFunction(name: fragment, constantValues: constants)
+        for (i, color) in colors.enumerated() { desc.colorAttachments[i].pixelFormat = color }
+        if depth { desc.depthAttachmentPixelFormat = .depth32Float }
+        let state = try library.device.makeRenderPipelineState(descriptor: desc)
+        states[key] = state
+        return state
+    }
+}
+
 struct Pipelines {
     let library: MTLLibrary
+    let specialized: SpecializedPipelines
     let scatterSun, resolveSun: MTLComputePipelineState
     let shadow, geometry, clouds, lighting, occludedLighting, composite: MTLRenderPipelineState
     let coloredGeometry, cutoutGeometry, coloredCutoutGeometry, cutoutShadow: MTLRenderPipelineState
@@ -264,6 +311,7 @@ struct Pipelines {
     init(device: MTLDevice) throws {
         let library = try device.shaderLibrary()
         self.library = library
+        specialized = SpecializedPipelines(library: library)
         func function(_ name: String) throws -> MTLFunction {
             guard let f = library.makeFunction(name: name) else { throw RenderError.shader(name) }
             return f
@@ -321,8 +369,25 @@ struct Pipelines {
         noise3D = try device.makeComputePipelineState(function: function("generateVolume"))
     }
 
-    func pipeline(for model: Model, shadows: Bool) -> MTLRenderPipelineState {
-        switch (shadows, model.material.alphaCutoff != nil, model.vertexColors != nil) {
+    func lighting(_ features: RasterFeatures) throws -> MTLRenderPipelineState {
+        switch features {
+        case []: lighting
+        case .occluders: occludedLighting
+        default:
+            try specialized.pipeline(
+                "fullscreen", "specializedLightingFragment", features, colors: [.rgba16Float])
+        }
+    }
+
+    func pipeline(for model: Model, shadows: Bool, features: RasterFeatures) throws -> MTLRenderPipelineState {
+        let isColored = model.vertexColors != nil, isCutout = model.material.alphaCutoff != nil
+        guard shadows || features.geometry.isEmpty else {
+            return try specialized.pipeline(
+                isColored ? "coloredMeshVertex" : "meshVertex",
+                isCutout ? "specializedCutoutFragment" : "specializedGeometryFragment", features.geometry,
+                colors: [.rgba16Float, .rgba16Float, .rgba16Float], depth: true)
+        }
+        return switch (shadows, isCutout, isColored) {
         case (true, false, _): shadow
         case (true, true, _): cutoutShadow
         case (false, false, false): geometry

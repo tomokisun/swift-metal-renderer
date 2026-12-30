@@ -248,11 +248,20 @@ inline Surface evaluateSurface(Varying v, float4 color, float4 params, float4 ma
     return {half4(half3(albedo), half(metallic)), half4(half(occlusion)), half4(half3(n), half(roughness))};
 }
 
+inline half roughnessCoveringNormals(half roughness, half3 normal) {
+    float3 n = float3(normal), dx = dfdx(n), dy = dfdy(n);
+    float spread = min(0.18f, 0.5f * (dot(dx, dx) + dot(dy, dy)));
+    return half(pow(square(square(float(roughness))) + spread, 0.25f));
+}
+
+template <typename Raster>
 fragment Surface geometryFragment(Varying v [[stage_in]], constant Draw& d [[buffer(1)]],
                                   texture2d<half> map [[texture(0)]], texture2d<half> paint [[texture(1)]],
                                   texture2d<half> slopes [[texture(2)]], texture2d<half> normalMap [[texture(3)]],
                                   texture2d<half> surfaceMap [[texture(4)]], bool front [[front_facing]]) {
     Surface s = evaluateSurface(v, d.color, d.params, d.maps, map, paint, slopes, normalMap, surfaceMap, front);
+    if (Raster::features() & filteredReflectionsFeature)
+        s.normal.w = roughnessCoveringNormals(s.normal.w, s.normal.xyz);
     // Encode AO in the length of the normal, preserving precision and a
     // nonzero direction even for fully occluded texels.
     s.normal.xyz *= 0.5h + 0.5h * s.effects.x;
@@ -260,6 +269,11 @@ fragment Surface geometryFragment(Varying v [[stage_in]], constant Draw& d [[buf
     return s;
 }
 
+using GeometryFragment = decltype(geometryFragment<PlainRaster>);
+template [[host_name("geometryFragment")]] fragment GeometryFragment geometryFragment<PlainRaster>;
+template [[host_name("specializedGeometryFragment")]] fragment GeometryFragment geometryFragment<SpecializedRaster>;
+
+template <typename Raster>
 fragment Surface cutoutFragment(Varying v [[stage_in]], constant Draw& d [[buffer(1)]],
                                 constant float& cutoff [[buffer(2)]], texture2d<half> map [[texture(0)]],
                                 texture2d<half> paint [[texture(1)]], texture2d<half> slopes [[texture(2)]],
@@ -267,10 +281,16 @@ fragment Surface cutoutFragment(Varying v [[stage_in]], constant Draw& d [[buffe
                                 texture2d<half> surfaceMap [[texture(4)]], bool front [[front_facing]]) {
     if (paint.sample(materialSampler, v.uv * d.maps.xy).a < cutoff) discard_fragment();
     Surface s = evaluateSurface(v, d.color, d.params, d.maps, map, paint, slopes, normalMap, surfaceMap, front);
+    if (Raster::features() & filteredReflectionsFeature)
+        s.normal.w = roughnessCoveringNormals(s.normal.w, s.normal.xyz);
     s.normal.xyz *= 0.5h + 0.5h * s.effects.x;
     s.effects = half4(d.optics);
     return s;
 }
+
+using CutoutFragment = decltype(cutoutFragment<PlainRaster>);
+template [[host_name("cutoutFragment")]] fragment CutoutFragment cutoutFragment<PlainRaster>;
+template [[host_name("specializedCutoutFragment")]] fragment CutoutFragment cutoutFragment<SpecializedRaster>;
 
 struct CutoutShadow {
     float4 clip [[position]];

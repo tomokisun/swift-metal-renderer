@@ -227,7 +227,9 @@ public final class Renderer {
             return encoder
         }
 
-        func drawModels(_ encoder: MTLRenderCommandEncoder, shadows: Bool) {
+        let features = RasterFeatures(scene)
+        func drawModels(_ encoder: MTLRenderCommandEncoder, shadows: Bool) throws {
+            defer { encoder.endEncoding() }
             encoder.setFrontFacing(.counterClockwise)
             encoder.setDepthStencilState(shadows ? pipelines.shadowDepth : pipelines.depth)
             if shadows {
@@ -239,7 +241,7 @@ public final class Renderer {
             }
             var pipeline = shadows ? pipelines.shadow : pipelines.geometry
             for model in scene.models where !shadows || model.castsShadow {
-                let required = pipelines.pipeline(for: model, shadows: shadows)
+                let required = try pipelines.pipeline(for: model, shadows: shadows, features: features)
                 if required !== pipeline {
                     encoder.setRenderPipelineState(required)
                     pipeline = required
@@ -268,7 +270,6 @@ public final class Renderer {
                     indexBuffer: model.indices, indexBufferOffset: 0,
                     instanceCount: model.instanceCount)
             }
-            encoder.endEncoding()
         }
 
         func bind(_ bodies: [Occluder], to encoder: MTLRenderCommandEncoder) {
@@ -292,11 +293,11 @@ public final class Renderer {
 
         let signature = ShadowSignature(scene: scene, time: time)
         if signature != shadowHistory {
-            drawModels(
-                try pass("Sun shadows", pipelines.shadow, colors: [], depth: shadow, clearDepth: 1), shadows: true)
+            try drawModels(
+                pass("Sun shadows", pipelines.shadow, colors: [], depth: shadow, clearDepth: 1), shadows: true)
         }
-        drawModels(
-            try pass(
+        try drawModels(
+            pass(
                 "Opaque surfaces", pipelines.geometry, colors: [t.albedo, t.normal, t.effects], depth: t.depth),
             shadows: false)
         if scene.clouds != nil && mode == .shaded {
@@ -306,7 +307,7 @@ public final class Renderer {
         }
         let bodies = scene.occluders.filter { !$0.capsules.isEmpty }
         let lighting = try pass(
-            "Deferred lighting", bodies.isEmpty ? pipelines.lighting : pipelines.occludedLighting, colors: [t.hdr])
+            "Deferred lighting", pipelines.lighting(features), colors: [t.hdr])
         if !bodies.isEmpty { bind(bodies, to: lighting) }
         var counts = SIMD2<UInt32>(UInt32(scene.lights.count), UInt32(scene.areaLights.count))
         lighting.setFragmentBytes(&counts, length: MemoryLayout<SIMD2<UInt32>>.stride, index: 2)

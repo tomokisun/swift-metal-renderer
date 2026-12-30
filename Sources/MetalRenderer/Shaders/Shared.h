@@ -62,6 +62,28 @@ constexpr sampler linearEdge(coord::normalized, address::clamp_to_edge, filter::
 constexpr sampler pointEdge(coord::normalized, address::clamp_to_edge, filter::nearest);
 constant float pi = 3.14159265359f;
 
+constant uint rasterFeatures [[function_constant(1)]];
+constant uint occludersFeature = 1u << 0;
+constant uint filteredReflectionsFeature = 1u << 1;
+
+struct PlainRaster {
+    static uint features() {
+        return 0u;
+    }
+};
+
+struct OccludedRaster {
+    static uint features() {
+        return occludersFeature;
+    }
+};
+
+struct SpecializedRaster {
+    static uint features() {
+        return rasterFeatures;
+    }
+};
+
 inline float3 rotateBy(float3 p, float4 q) {
     return p + 2.f * cross(q.xyz, cross(q.xyz, p) + q.w * p);
 }

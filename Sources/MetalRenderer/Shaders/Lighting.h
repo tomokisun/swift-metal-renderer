@@ -68,8 +68,15 @@ struct PointLight {
     float4 intensity;
 };
 
+inline float3 glossyEnvironment(float3 r, float rough, float3 irradiance, constant Frame& f, texture2d<half> map) {
+    float coneWidthInTexels = square(rough) * float(map.get_width()) / (2.f * pi);
+    float3 blurred = environmentRadiance(r, f, map, log2(max(1.f, coneWidthInTexels)));
+    return mix(blurred, irradiance, smoothstep(0.6f, 1.f, rough));
+}
+
 inline float3 illuminate(float3 n, float3 eye, float3 color, float metal, float rough, float shadow, float ao,
-                         float specular, constant Frame& f, texture2d<half> skyMap, constant float4* sh) {
+                         float specular, constant Frame& f, texture2d<half> skyMap, constant float4* sh,
+                         uint features) {
     float3 l = f.sun.xyz;
     float nv = saturate(dot(n, eye));
     float3 f0 = mix(float3(0.04f * specular), color, saturate(metal));
@@ -92,8 +99,11 @@ inline float3 illuminate(float3 n, float3 eye, float3 color, float metal, float 
     if (f.environment.w > 1.5f) {
         irradiance = diffuseEnvironment(n, f, sh);
         float level = rough * rough * float(skyMap.get_num_mip_levels() - 1);
-        reflected = (f0 + (max(float3(1.f - rough), f0) - f0) * pow5(1.f - nv)) *
-                    environmentRadiance(r, f, skyMap, level) * (1.f - 0.5f * rough);
+        float3 mirrored = features & filteredReflectionsFeature
+                              ? glossyEnvironment(r, rough, diffuseEnvironment(r, f, sh), f, skyMap)
+                              : environmentRadiance(r, f, skyMap, level);
+        reflected =
+            (f0 + (max(float3(1.f - rough), f0) - f0) * pow5(1.f - nv)) * mirrored * (1.f - 0.5f * rough);
     } else if (f.environment.w > 0.f) {
         irradiance = f.environment.rgb;
         reflected = f0 * f.environment.rgb;
@@ -102,7 +112,11 @@ inline float3 illuminate(float3 n, float3 eye, float3 color, float metal, float 
     return direct + indirect;
 }
 
-template <bool hasOccluders>
+inline float3 facingViewer(float3 n, float3 ray) {
+    return normalize(n - ray * max(0.f, 0.02f + dot(n, ray)));
+}
+
+template <typename Raster>
 fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buffer(0)]],
                                 constant PointLight* lights [[buffer(1)]], constant uint2& counts [[buffer(2)]],
                                 constant PanelLight* panels [[buffer(4)]], constant float4* sh [[buffer(3)]],
@@ -139,12 +153,15 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
         float4 fx = float4(effects.sample(pointEdge, uv));
         float4 surface = float4(normals.sample(pointEdge, uv));
         n = safeNormalize(surface.xyz);
+        if (Raster::features() & filteredReflectionsFeature) n = facingViewer(n, ray);
         shadow = visibility(p, n, f, shadowMap);
         shadow *= cloudShadow(p, f, probes);
         float materialAO = saturate(2.f * length(surface.xyz) - 1.f);
         float ao = materialAO * ambientOcclusion(uv, relative, n, z, f, depth);
-        if (hasOccluders) ao = min(ao, materialAO * openness(p, n, f, sh, bodies, capsules, bodyCount));
-        col = illuminate(n, -ray, a.xyz, a.w, surface.w, shadow, ao, fx.w, f, skyMap, sh) + fx.rgb;
+        if (Raster::features() & occludersFeature)
+            ao = min(ao, materialAO * openness(p, n, f, sh, bodies, capsules, bodyCount));
+        col = illuminate(n, -ray, a.xyz, a.w, surface.w, shadow, ao, fx.w, f, skyMap, sh, Raster::features()) +
+              fx.rgb;
         for (uint i = 0; i < counts.x; ++i) {
             float4 source = lights[i].positionRange;
             float3 delta = source.xyz - p;
@@ -195,6 +212,7 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
     return half4(half3(clamp(col, 0.f, 128.f)), 1.h);
 }
 
-using LightingFragment = decltype(lightingFragment<false>);
-template [[host_name("lightingFragment")]] fragment LightingFragment lightingFragment<false>;
-template [[host_name("occludedLightingFragment")]] fragment LightingFragment lightingFragment<true>;
+using LightingFragment = decltype(lightingFragment<PlainRaster>);
+template [[host_name("lightingFragment")]] fragment LightingFragment lightingFragment<PlainRaster>;
+template [[host_name("occludedLightingFragment")]] fragment LightingFragment lightingFragment<OccludedRaster>;
+template [[host_name("specializedLightingFragment")]] fragment LightingFragment lightingFragment<SpecializedRaster>;

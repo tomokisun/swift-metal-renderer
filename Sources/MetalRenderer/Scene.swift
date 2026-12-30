@@ -346,6 +346,7 @@ public struct Scene {
     /// Uniform environment radiance. A nil value selects the procedural sky.
     public var environment: SIMD3<Float>?
     public var occluders: [Occluder] = []
+    public var filtersReflections = false
     /// An optional volumetric cloud layer.
     public var clouds: CloudLayer?
     /// An optional ocean.

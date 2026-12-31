@@ -344,10 +344,12 @@ inline half roughnessCoveringNormals(half roughness, half3 normal) {
 template <typename Raster>
 inline Surface seenSurface(Varying v, constant Frame& f, constant Draw& d, texture2d<half> map, texture2d<half> paint,
                            texture2d<half> slopes, texture2d<half> normalMap, texture2d<half> surfaceMap, bool front) {
+    uint procedures = Raster::features() & plainSurfaceFeature ? 0u : 0xffffffffu;
     if (Raster::features() & sharpenedTexturesFeature)
         return evaluateSurface(v, d.color, d.params, d.maps, map, paint, slopes, normalMap, surfaceMap, front,
-                               0xffffffffu, SharpenedSampling{f.sampling.x});
-    return evaluateSurface(v, d.color, d.params, d.maps, map, paint, slopes, normalMap, surfaceMap, front);
+                               procedures, SharpenedSampling{f.sampling.x});
+    return evaluateSurface(v, d.color, d.params, d.maps, map, paint, slopes, normalMap, surfaceMap, front,
+                           procedures);
 }
 
 constant half transmissionRecordTag = -3.h;

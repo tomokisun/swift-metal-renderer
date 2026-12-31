@@ -302,6 +302,7 @@ struct RasterFeatures: OptionSet, Hashable {
     static let veiled = Self(rawValue: 1 << 18)
     static let daylight = Self(rawValue: 1 << 19)
     static let halfPrint = Self(rawValue: 1 << 20)
+    static let plainSurface = Self(rawValue: 1 << 21)
 
     init(rawValue: UInt32) { self.rawValue = rawValue }
 
@@ -332,6 +333,7 @@ struct RasterFeatures: OptionSet, Hashable {
     func geometry(for model: Model) -> Self {
         var result = geometry
         if model.material.usesTransmission { result.insert(.transmission) }
+        if contains(.plainSurface), model.material.surface == .standard { result.insert(.plainSurface) }
         return result
     }
 }

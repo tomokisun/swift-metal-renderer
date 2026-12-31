@@ -99,6 +99,7 @@ constant bool storesMatte = (rasterFeatures & matteFeature) != 0u;
 constant uint sharpenedTexturesFeature = 1u << 16;
 constant uint gatheredFeature = 1u << 17;
 constant uint veiledFeature = 1u << 18;
+constant uint plainSurfaceFeature = 1u << 21;
 constant bool storesSkyVisibility = (rasterFeatures & skylightFieldFeature) != 0u;
 
 struct SpecializedSurface {

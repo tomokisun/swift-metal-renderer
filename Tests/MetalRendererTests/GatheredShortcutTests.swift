@@ -27,4 +27,9 @@ struct GatheredShortcutTests {
         #expect(try levels(gathering: .one, taking: .all) != levels(gathering: .one, taking: others))
         #expect(try levels(gathering: .sixteen, taking: .all) == levels(gathering: .sixteen, taking: others))
     }
+
+    @Test func plainSurfacesKeepEveryPixelOfAGatheredPicture() throws {
+        let others = RenderShortcuts.all.subtracting(.plainSurfaces)
+        #expect(try levels(gathering: .sixteen, taking: .all) == levels(gathering: .sixteen, taking: others))
+    }
 }

@@ -295,6 +295,7 @@ public final class Renderer {
         if shortcuts.contains(.tiledOccluders), (1...OccluderTiles.widestField).contains(bodies.count) {
             features.insert(.tiledOccluders)
         }
+        if shortcuts.contains(.plainSurfaces) { features.insert(.plainSurface) }
         if shortcuts.contains(.halfPrecisionDaylight), mode == .shaded, turn == nil, camera.isPerspective,
             scene.isLitOnlyByItsSurroundings
         {
@@ -429,8 +430,8 @@ public final class Renderer {
         let transmissionBuffer =
             transmissions.isEmpty ? nil : try device.buffer(of: transmissions, label: "Thin materials")
         let lighting = try pass(
-            "Deferred lighting", pipelines.lighting(features.subtracting(.sharpenedTextures)), colors: [hdr],
-            load: turn?.load ?? .dontCare)
+            "Deferred lighting", pipelines.lighting(features.subtracting([.sharpenedTextures, .plainSurface])),
+            colors: [hdr], load: turn?.load ?? .dontCare)
         if let transmissionBuffer {
             lighting.setFragmentBuffer(transmissionBuffer, offset: 0, index: 13)
         }

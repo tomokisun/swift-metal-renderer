@@ -54,9 +54,9 @@ vertex Mover moverVertex(constant Frame& f [[buffer(0)]], constant Draw& d [[buf
                          constant Draw& earlierDraw [[buffer(6)]], uint index [[vertex_id]],
                          uint instance [[instance_id]]) {
     Instance inst = instances[instance];
-    float4 clip = f.viewProjection * float4(vertexPosition(vertices[index], inst, d, f), 1.f);
+    float4 clip = f.viewProjection * float4(vertexPosition(vertices[index].position, inst, d, f), 1.f);
     float4 now = clip - float4(float2(2.f, -2.f) * step.jitter * clip.w, 0.f, 0.f);
-    return {clip, now, step.before * float4(vertexPosition(earlier[index], inst, earlierDraw, f), 1.f)};
+    return {clip, now, step.before * float4(vertexPosition(earlier[index].position, inst, earlierDraw, f), 1.f)};
 }
 
 inline bool isHidden(Mover in, depth2d<float> depth) {

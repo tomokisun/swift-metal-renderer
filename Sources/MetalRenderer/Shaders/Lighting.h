@@ -103,9 +103,15 @@ inline float ambientOcclusion(float2 uv, float3 p, float3 n, float z, constant F
     bool isParallel = features & parallelProjectionFeature;
     float radius = max(0.0001f, (isParallel ? 1.f : z) * length(f.up.xyz) * 0.069f);
     float angle = interleaved(uv / pixel) * 2.f * pi;
+    if (features & gatheredFeature) angle += f.sampling.z;
     float occlusion = 0.f;
-    int count = f.options.z > 60.f ? 16 : 8;
-    for (int i = 0; i < count; ++i) {
+    int count = f.options.z > 60.f ? 16 : 8, first = 0, stride = 1;
+    if (features & gatheredFeature) {
+        first = int(f.sampling.w);
+        stride = 2;
+        angle += float(first) * 2.39996f;
+    }
+    for (int i = first; i < count; i += stride) {
         float distance = (float(i) + 0.5f) / float(count);
         float2 sampleUV =
             uv + pixel * (1.2f + 0.034f * square(distance) / pixel.y) * float2(cos(angle), sin(angle));
@@ -113,9 +119,9 @@ inline float ambientOcclusion(float2 uv, float3 p, float3 n, float z, constant F
         float3 v = (isParallel ? parallelOffset(sampleUV, other, f) : viewRay(sampleUV, f) * viewDepth(other, f)) - p;
         float dist = length(v);
         occlusion += max(0.f, dot(n, v) / max(dist, 0.00001f) - 0.075f) * saturate(1.f - dist / radius);
-        angle += 2.39996f;
+        angle += float(stride) * 2.39996f;
     }
-    return clamp(1.f - occlusion * (2.45f / float(count)), 0.17f, 1.f);
+    return clamp(1.f - occlusion * (2.45f * float(stride) / float(count)), 0.17f, 1.f);
 }
 
 template <typename Raster>
@@ -344,7 +350,8 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
                                 texture3d<half> skyField [[texture(18)]], texture3d<half> sunField [[texture(19)]],
                                 texture2d<half> skyVisibility [[texture(20)]],
                                 constant Fur* furs [[buffer(17)]], constant OccluderTiles& tiles [[buffer(18)]],
-                                texture2d<float> coarseOpenness [[texture(21)]]) {
+                                texture2d<float> coarseOpenness [[texture(21)]],
+                                texture2d<half> veil [[texture(22)]]) {
     float2 uv = in.uv;
     SurroundingBodies nearBodies = Raster::features() & tiledOccludersFeature
                                        ? SurroundingBodies::among(tiles.around(in.position.xy))
@@ -548,6 +555,10 @@ fragment half4 lightingFragment(Screen in [[stage_in]], constant Frame& f [[buff
         }
         volume /= weights;
         col = col * (1.f - volume.a) + volume.rgb;
+    }
+    if (Raster::features() & gatheredFeature) {
+        float open = Raster::features() & veiledFeature ? 1.f - float(veil.sample(linearEdge, uv).a) : 1.f;
+        return half4(half3(clamp(col, 0.f, f.sampling.y) * open), half(open));
     }
     return half4(half3(clamp(col, 0.f, 128.f)), Raster::features() & gatheredHaloFeature && !isCoat ? 0.h : 1.h);
 }

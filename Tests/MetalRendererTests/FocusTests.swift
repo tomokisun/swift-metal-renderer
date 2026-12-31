@@ -34,7 +34,9 @@ struct FocusTests {
         #expect(try row(posts, focus: nil) == row(posts, focus: Focus(distance: 5, apertureRadius: 0)))
     }
 
-    @Test func onlyTheFocusedPostStaysSharp() throws {
+    @Test(arguments: [RenderShortcuts(), .halfPrecisionDefocus])
+    func onlyTheFocusedPostStaysSharp(taking shortcuts: RenderShortcuts) throws {
+        renderer.shortcuts = shortcuts
         let near = try post(at: [0, 0, -5], width: 1), far = try post(at: [0, 0, -40], width: 8)
         let onNear = Focus(distance: 5, apertureRadius: 0.03), onFar = Focus(distance: 40, apertureRadius: 0.03)
         #expect(try edge(row([near], focus: onNear)) <= 4)
@@ -43,7 +45,9 @@ struct FocusTests {
         #expect(try edge(row([near], focus: onFar)) >= 6)
     }
 
-    @Test func blurryBackgroundDoesNotSpillOverASharpPost() throws {
+    @Test(arguments: [RenderShortcuts(), .halfPrecisionDefocus, .all])
+    func blurryBackgroundDoesNotSpillOverASharpPost(taking shortcuts: RenderShortcuts) throws {
+        renderer.shortcuts = shortcuts
         let wall = try post(at: [0, 0, -40], width: 80)
         var dark = try post(at: [0, 0, -5], width: 1)
         dark.material.emission = .zero

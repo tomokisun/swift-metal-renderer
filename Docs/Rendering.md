@@ -31,6 +31,7 @@ group.transform.rotation = simd_quatf(angle: seconds * 0.4, axis: [0, 1, 0])
 - 透過率の既定値は 0 です。`.leaves` と `.grass` では 0 のときに従来の透過量を使い、透過色だけを変えられます。透過の指定を `metallic` の 0 以外の値、`.skin`、`refractionIndex` と併用すると、描画前に `RenderError.invalidResource` を返します。
 - 接空間法線の緑は正の従法線方向です。メッシュのアップロード時に `normalMap` があれば不足した接線を生成します。後から追加するときは、アップロード前に `try mesh.recalculateTangents()` を呼びます。ミラー UV の継ぎ目は頂点を分けてください。
 - 毎フレーム形が変わるメッシュは `loader.makeDeformableModel(vertices:triangles:material:)` で作ります。`Vertex` を並べたバッファを `Renderer.commandQueue` 上の compute などで書き換え、`Model.revision` を変えると影も描き直します。ラスタライズ専用で、ライブ RT と静止画 RT は `RenderError.invalidTrace` を返します。
+- 影だけを落とす形は `loader.makeSilhouette(points:triangles:material:)` で作れます。`SilhouettePoint` は位置とUVだけの16バイトで、`Vertex` の3分の1です。`isVisible` を `true` にすると `RenderError.invalidResource` になります。
 - 頂点ごとの色は `loader.makeVertexColors(_:)` で作り、`Model.vertexColors` に渡します。RGB は材質の色に掛かり、A は既定で無視します。`loader.makeVertexColors(colors, alpha: .skyVisibility)` では、A を空の見える割合（0 で遮蔽、255 で全開）として線形に補間し、ORM の R と掛け合わせます。通常の環境光と板の光の格子に効き、屋外の `skylightField` では空から直接届く光だけに効きます。太陽の直射光、点光源、面光源、発光には影響しません。頂点色はラスタライズ専用で、RT は `RenderError.invalidTrace` を返します。
 - `Material.alphaCutoff` を設定すると、色画像のアルファが低い部分を面と影の両方から切り抜きます。切り抜きは早期の深度判定を妨げるため、専用パイプラインは設定した材質だけに使います。不透明なモデルの後に並べ、重なる枚数を抑えてください。ラスタライズ専用で、RT は `RenderError.invalidTrace` を返します。
 - 屈折率を設定した閉じたメッシュはレイトレーシングで理想誘電体として描きます。`color` は媒質を単位距離進んだときの透過色です。入れ子の媒質、色収差、粗いガラスの屈折、一般的なアルファ合成は未対応です。
@@ -78,6 +79,32 @@ scene.skylightField = try renderer.loader.loadSkylightField(
 ### ラスタライズ
 
 [Renderer.swift](../Sources/MetalRenderer/Renderer.swift) が太陽の深度マップ、形状と材質の G-buffer、ボリューム、遅延ライティング、最終色変換を順に処理します。カメラ空間では逆 Z、影には通常の正射影深度を使います。影は光源・形状・姿勢などの変更時に更新します。拡散と GGX 鏡面反射、画面空間の近接遮蔽、薄い葉の透過、面光源の4点近似、輪郭の平滑化を行います。影の投影範囲は `Sun.shadowCenter` と `shadowRadius` に合わせてください。点光源や面光源による遮蔽は RT で評価します。
+
+#### 何回も描いて平均する
+
+1枚の絵を1〜64回に分けて描き、光を平均します。画素の中の位置、レンズの中の位置、太陽の円盤の上の位置は、レンダラーが1回ごとに動かします。シャッターが開いている間の動きは、呼び出し元が `sample.shutter`（-0.5〜0.5）に合わせたシーンとカメラを渡して入れます。位置の並びは回数ごとに決まっていて、乱数は使いません。同じ入力からは同じ絵が出ます。
+
+```swift
+let surface = try renderer.makeGatheringSurface(width: 1920, height: 1080)
+var picture = surface.open(.sixteen, onto: output)
+drawing: while true {
+    let moment = middle + Double(picture.sample.shutter) * openSeconds
+    switch try renderer.render(scene(at: moment), camera: camera(at: moment), time: Float(middle), through: picture) {
+    case let .next(rest, _): picture = rest
+    case let .developed(surface, command):
+        keep(surface, until: command)
+        break drawing
+    }
+}
+```
+
+`GatheringSurface` と `OpenPicture` はコピーできません。描くたびに `picture` を渡して次の `picture` を受け取るので、順番の抜けや重複、描き終える前の現像はコンパイルできません。やめるときは `picture.abandon()` で面を取り戻します。回数は `SampleCount(24)` のように作り、1〜64の外では `nil` になります。1回だけなら、ふつうの `render` と同じ画素になります。
+
+- 出力は `bgra8Unorm_srgb` か `rgba16Float` です。`rgba16Float` には、トーンカーブとフィルムの処理まで終えた同じ絵が、8ビットに丸める前の線形の値で入ります。ふつうの `render` も同じです。
+- 足すのはトーンカーブの前の線形の光です。使う面は `rgba16Float` の1枚だけで、回数を増やしても増えません。
+- `scene.focus` のぼけと `sun.shadowBlur` は、1回ごとの描画では使いません。レンズと太陽の円盤（`sun.angularRadius`）の上を動かした平均が代わりになります。呼び出し元が描く静止した影（`StillShadow`）には、`sample.sunlight(from:)` の太陽を渡してください。
+- 1回分の明るさは、露出を掛けて白になる明るさの16倍までに抑えます。1回にだけ写った鋭い反射が、コマごとに光って見えるのを防ぐためです。何回も写る明るいところは、抑えても白のままです。
+- 仕上がった絵の上に載せる煙や霧は `behind:` で渡します。返したテクスチャーのアルファの分だけ、その回の光を軽く数えます。
 
 ### 静止画 RT
 

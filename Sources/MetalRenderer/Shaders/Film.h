@@ -11,6 +11,14 @@ kernel void integrateGate(texture2d<half> source [[texture(0)]], texture2d<half,
     gate.write(half4(half3(clamp(float3(c.rgb), 0.f, 65504.f)), c.a), p);
 }
 
+kernel void integrateGatheredGate(texture2d<half> source [[texture(0)]],
+                                  texture2d<half, access::write> gate [[texture(1)]],
+                                  uint2 p [[thread_position_in_grid]]) {
+    float2 uv = (float2(p) + 0.5f) / float2(gate.get_width(), gate.get_height());
+    float4 c = float4(source.sample(linearEdge, uv, level(0)));
+    gate.write(half4(half3(c.rgb / max(c.a, 1.e-3f)), 1.h), p);
+}
+
 inline float3 scatteredHalo(float2 uv, texture2d<half> pyramid) {
     constexpr sampler lensSampler(coord::normalized, address::clamp_to_edge, filter::linear, mip_filter::linear);
     // A normalized sum of blur radii conserves a uniform field. Bright

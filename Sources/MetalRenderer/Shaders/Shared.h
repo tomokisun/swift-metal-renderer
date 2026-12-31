@@ -14,7 +14,7 @@ struct Frame {
     float4 sky, solar;   // Rayleigh, Mie, ozone, altitude and solar transmittance
     float4 volume;       // horizontal period, cloud type, scatter model, extinction
     float4 hazeAwayAndPresence, hazeToward;
-    float4 sampling;     // texture level bias
+    float4 sampling;     // texture level bias, brightest gathered sample, turn of the occlusion pattern
 };
 
 struct Instance {
@@ -35,6 +35,19 @@ struct Vertex {
     float2 uv;
     half4 tangent;
 };
+
+struct SilhouettePoint {
+    packed_float3 position;
+    ushort2 uv;
+};
+
+inline float2 textureCoordinates(Vertex v) {
+    return v.uv;
+}
+
+inline float2 textureCoordinates(SilhouettePoint p) {
+    return float2(p.uv) / 65535.f;
+}
 
 template <typename Tint> struct MeshVarying {
     float4 clip [[position]];
@@ -84,6 +97,9 @@ constant uint decidedShadowsFeature = 1u << 14;
 constant uint matteFeature = 1u << 15;
 constant bool storesMatte = (rasterFeatures & matteFeature) != 0u;
 constant uint sharpenedTexturesFeature = 1u << 16;
+constant uint gatheredFeature = 1u << 17;
+constant uint veiledFeature = 1u << 18;
+constant uint plainSurfaceFeature = 1u << 21;
 constant bool storesSkyVisibility = (rasterFeatures & skylightFieldFeature) != 0u;
 
 struct SpecializedSurface {

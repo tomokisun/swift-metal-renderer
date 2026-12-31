@@ -314,6 +314,7 @@ public struct Model {
     let indexCount: Int
     let vertexCount: Int
     let isDeformable: Bool
+    var isSilhouette = false
     /// The number of instances in this batch.
     public let instanceCount: Int
     /// The surface applied to every instance.
@@ -508,4 +509,11 @@ public struct Scene {
 
 extension Scene {
     var allowsParallelProjection: Bool { clouds == nil && ocean == nil && focus == nil && plate == nil }
+}
+
+extension Scene {
+    var isLitOnlyByItsSurroundings: Bool {
+        environmentMap != nil && filtersReflections && lights.isEmpty && areaLights.isEmpty && bakedLight == nil
+            && ocean == nil && clouds == nil && plate == nil && skylightField == nil && sun.shadowBlur == nil
+    }
 }

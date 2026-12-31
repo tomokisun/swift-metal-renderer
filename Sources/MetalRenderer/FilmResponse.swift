@@ -62,7 +62,9 @@ struct FilmUniforms {
 extension Renderer {
     // A half-resolution, linear HDR pyramid provides several physical scattering
     // radii. Transient storage is reused by serial submissions at this resolution.
-    func diffusionTexture(for input: MTLTexture, command: MTLCommandBuffer) throws -> MTLTexture {
+    func diffusionTexture(
+        for input: MTLTexture, isGathered: Bool = false, command: MTLCommandBuffer
+    ) throws -> MTLTexture {
         guard let response = filmResponse else { return input }
         guard response.isValid else { throw RenderError.invalidResource }
         guard response.diffusion > 0 else { return input }
@@ -80,7 +82,7 @@ extension Renderer {
             throw RenderError.allocation("Lens diffusion")
         }
         compute.label = "Integrate film gate"
-        let pipeline = pipelines.diffusion
+        let pipeline = isGathered ? pipelines.gatheredDiffusion : pipelines.diffusion
         compute.setComputePipelineState(pipeline)
         compute.setTexture(input, index: 0)
         compute.setTexture(pyramid, index: 1)

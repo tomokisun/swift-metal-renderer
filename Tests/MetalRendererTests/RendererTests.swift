@@ -37,7 +37,7 @@ struct RendererTests {
         #expect(throws: RenderError.invalidResource) {
             try renderer.snapshot(Scene(), camera: camera, width: -1, height: 1)
         }
-        let bad = try renderer.device.texture("Bad format", .rgba16Float, 16, 16)
+        let bad = try renderer.device.texture("Bad format", .bgra8Unorm, 16, 16)
         #expect(throws: RenderError.invalidResource) {
             try renderer.render(Scene(), camera: camera, time: 0, to: bad)
         }

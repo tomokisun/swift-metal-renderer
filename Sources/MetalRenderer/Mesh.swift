@@ -24,6 +24,16 @@ public struct Vertex: Sendable, Equatable {
     }
 }
 
+public struct SilhouettePoint: Sendable, Equatable {
+    public var x, y, z: Float
+    public var uv: SIMD2<UInt16>
+
+    public init(_ position: SIMD3<Float>, uv: SIMD2<UInt16> = .zero) {
+        (x, y, z) = (position.x, position.y, position.z)
+        self.uv = uv
+    }
+}
+
 /// Indexed counterclockwise triangles. Arrays are validated before upload.
 public struct Mesh: Sendable {
     /// The vertex records.

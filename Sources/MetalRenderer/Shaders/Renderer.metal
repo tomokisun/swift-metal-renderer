@@ -14,6 +14,7 @@ using namespace metal;
 #include "Plate.h"
 #include "Skylight.h"
 #include "Lighting.h"
+#include "Daylight.h"
 
 vertex Screen fullscreen(uint i [[vertex_id]]) {
     float2 uv = float2((i << 1u) & 2u, i & 2u);

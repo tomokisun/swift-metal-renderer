@@ -266,6 +266,7 @@ extension MTLDevice {
             "Shared.h", "Noise.h", "Materials.h", "FurSurface.h", "Upscaling.h", "Environment.h", "ScatteringSky.h",
             "CloudField.h",
             "Atmosphere.h", "CloudTransport.h", "Ocean.h", "Occluders.h", "Plate.h", "Skylight.h", "Lighting.h",
+            "Daylight.h",
             "FurLight.h", "Scattering.h", "PathTracing.h",
             "Temporal.h", "Film.h", "Defocus.h",
         ] {
@@ -299,6 +300,7 @@ struct RasterFeatures: OptionSet, Hashable {
     static let sharpenedTextures = Self(rawValue: 1 << 16)
     static let gathered = Self(rawValue: 1 << 17)
     static let veiled = Self(rawValue: 1 << 18)
+    static let daylight = Self(rawValue: 1 << 19)
 
     init(rawValue: UInt32) { self.rawValue = rawValue }
 
@@ -454,8 +456,8 @@ struct Pipelines {
         case .occluders: occludedLighting
         default:
             try specialized.pipeline(
-                "fullscreen", "specializedLightingFragment", features, colors: [.rgba16Float],
-                adds: features.contains(.gathered))
+                "fullscreen", features.contains(.daylight) ? "daylightFragment" : "specializedLightingFragment",
+                features, colors: [.rgba16Float], adds: features.contains(.gathered))
         }
     }
 

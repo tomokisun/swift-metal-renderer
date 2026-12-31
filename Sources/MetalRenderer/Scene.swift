@@ -510,3 +510,10 @@ public struct Scene {
 extension Scene {
     var allowsParallelProjection: Bool { clouds == nil && ocean == nil && focus == nil && plate == nil }
 }
+
+extension Scene {
+    var isLitOnlyByItsSurroundings: Bool {
+        environmentMap != nil && filtersReflections && lights.isEmpty && areaLights.isEmpty && bakedLight == nil
+            && ocean == nil && clouds == nil && plate == nil && skylightField == nil && sun.shadowBlur == nil
+    }
+}

@@ -295,6 +295,11 @@ public final class Renderer {
         if shortcuts.contains(.tiledOccluders), (1...OccluderTiles.widestField).contains(bodies.count) {
             features.insert(.tiledOccluders)
         }
+        if shortcuts.contains(.halfPrecisionDaylight), mode == .shaded, turn == nil, camera.isPerspective,
+            scene.isLitOnlyByItsSurroundings
+        {
+            features.insert(.daylight)
+        }
         if upscaler != nil || turn != nil { features.insert(.sharpenedTextures) }
         if turn != nil { features.insert(.gathered) }
         let furs = FurRack(scene)

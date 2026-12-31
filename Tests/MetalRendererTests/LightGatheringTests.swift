@@ -87,6 +87,45 @@ struct LightGatheringTests {
         #expect(try gathered(.sixteen, scene, overlook) == first)
     }
 
+    private func developed(_ count: SampleCount, _ scene: Scene, onto format: MTLPixelFormat) throws -> MTLTexture {
+        let output = try renderer.device.texture(
+            "Developed", format, size.x, size.y, usage: .renderTarget, storage: .shared)
+        var picture = try renderer.makeGatheringSurface(width: size.x, height: size.y).open(count, onto: output)
+        while true {
+            switch try renderer.render(scene, camera: overlook, time: 0, through: picture) {
+            case let .next(rest, command):
+                command.waitUntilCompleted()
+                #expect(command.status == .completed)
+                picture = rest
+            case let .developed(_, command):
+                command.waitUntilCompleted()
+                #expect(command.status == .completed)
+                return output
+            }
+        }
+    }
+
+    @Test(arguments: [1, 16])
+    func aHalfFloatOutputKeepsThePictureBeforeItIsRoundedToEightBits(count: Int) throws {
+        let scene = try railings(), count = try #require(SampleCount(count))
+        renderer.filmResponse = .cinema
+        renderer.shortcuts = .all
+        let rounded = try levels(developed(count, scene, onto: .bgra8Unorm_srgb).sRGBImage())
+        let output = try developed(count, scene, onto: .rgba16Float)
+        var light = [Float16](repeating: 0, count: 4 * size.x * size.y)
+        light.withUnsafeMutableBytes {
+            output.getBytes(
+                $0.baseAddress!, bytesPerRow: 8 * size.x, from: MTLRegionMake2D(0, 0, size.x, size.y),
+                mipmapLevel: 0)
+        }
+        let fine = stride(from: 1, to: light.count, by: 4).map { index in
+            let linear = Float(light[index])
+            return 255 * (linear <= 0.003_130_8 ? 12.92 * linear : 1.055 * pow(linear, 1 / 2.4) - 0.055)
+        }
+        #expect(zip(fine, rounded).allSatisfy { abs($0 - $1) < 0.6 })
+        #expect(Set(fine).count > 4 * Set(rounded).count)
+    }
+
     private func glow(_ radiance: Float, at place: SIMD3<Float>, width: Float) throws -> Model {
         var glow = Material(color: .zero, roughness: 1)
         glow.emission = SIMD3(repeating: radiance)

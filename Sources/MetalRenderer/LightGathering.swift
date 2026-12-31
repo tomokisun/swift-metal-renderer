@@ -96,6 +96,13 @@ enum DrawMethod {
         return upscaler
     }
 
+    func canDevelop(onto format: MTLPixelFormat) -> Bool {
+        switch self {
+        case .once, .gathering: [.bgra8Unorm_srgb, .rgba16Float].contains(format)
+        case .rebuilding: format == .bgra8Unorm_srgb
+        }
+    }
+
     var turn: GatheringTurn? {
         guard case let .gathering(turn) = self else { return nil }
         return turn

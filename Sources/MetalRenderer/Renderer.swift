@@ -76,6 +76,7 @@ public final class Renderer {
     }
 
     /// Submits an off-screen frame to a single-sampled BGRA8 sRGB render target.
+    /// An RGBA16Float target receives the same picture as linear light, before it is rounded to 8 bits.
     @discardableResult
     public func render(_ scene: Scene, camera: Camera, time: Float, to texture: MTLTexture) throws
         -> MTLCommandBuffer
@@ -202,7 +203,7 @@ public final class Renderer {
         let upscaler = method.upscaler, turn = method.turn
         let scene = turn?.lit(given) ?? given
         guard camera.isValid, camera.isPerspective || scene.allowsParallelProjection,
-            time.isFinite, output.device === device, output.pixelFormat == .bgra8Unorm_srgb,
+            time.isFinite, output.device === device, method.canDevelop(onto: output.pixelFormat),
             output.textureType == .type2D, output.sampleCount == 1,
             output.usage.contains(.renderTarget) || output.usage == .unknown
         else { throw RenderError.invalidResource }
@@ -527,13 +528,14 @@ public final class Renderer {
             var lens = DefocusUniforms(
                 focus, camera: camera, height: h, quality: quality, isSized: shortcuts.contains(.sizedDefocus))
             let blurred = try blur(through: &lens)
-            let display = try pass("Display through a lens", pipelines.display(finish.union(.defocus)), colors: [output])
+            let display = try pass(
+                "Display through a lens", pipelines.display(finish.union(.defocus), onto: output), colors: [output])
             if fringed { furs.bind(to: display, index: 3) }
             display.setFragmentBytes(&film, length: MemoryLayout<FilmUniforms>.stride, index: 1)
             display.setFragmentBytes(&lens, length: MemoryLayout<DefocusUniforms>.stride, index: 2)
             fullscreen(display, [hdr, halo, blurred, t.depth] + edges)
         } else {
-            let display = try pass("Display", pipelines.display(finish), colors: [output])
+            let display = try pass("Display", pipelines.display(finish, onto: output), colors: [output])
             if fringed { furs.bind(to: display, index: 3) }
             display.setFragmentBytes(&film, length: MemoryLayout<FilmUniforms>.stride, index: 1)
             fullscreen(display, [radiance, halo] + (fringed ? [hdr, t.depth] + edges : []))

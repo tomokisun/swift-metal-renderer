@@ -337,6 +337,7 @@ final class SpecializedPipelines {
     private struct Key: Hashable {
         let vertex, fragment: String
         let features: RasterFeatures
+        let colors: [MTLPixelFormat]
     }
     private let library: MTLLibrary
     private var states: [Key: MTLRenderPipelineState] = [:]
@@ -347,7 +348,7 @@ final class SpecializedPipelines {
         _ vertex: String, _ fragment: String, _ features: RasterFeatures, colors: [MTLPixelFormat],
         depth: Bool = false, adds: Bool = false
     ) throws -> MTLRenderPipelineState {
-        let key = Key(vertex: vertex, fragment: fragment, features: features)
+        let key = Key(vertex: vertex, fragment: fragment, features: features, colors: colors)
         if let state = states[key] { return state }
         let constants = MTLFunctionConstantValues(), desc = MTLRenderPipelineDescriptor()
         var mask = features.rawValue
@@ -458,10 +459,10 @@ struct Pipelines {
         try specialized.pipeline("fullscreen", "occlusionFragment", features, colors: [.rg16Float])
     }
 
-    func display(_ features: RasterFeatures) throws -> MTLRenderPipelineState {
-        guard !features.isEmpty else { return composite }
+    func display(_ features: RasterFeatures, onto output: MTLTexture) throws -> MTLRenderPipelineState {
+        guard !features.isEmpty || output.pixelFormat != .bgra8Unorm_srgb else { return composite }
         return try specialized.pipeline(
-            "fullscreen", "specializedCompositeFragment", features, colors: [.bgra8Unorm_srgb])
+            "fullscreen", "specializedCompositeFragment", features, colors: [output.pixelFormat])
     }
 
     func pipeline(for model: Model, shadows: Bool, features: RasterFeatures) throws -> MTLRenderPipelineState {

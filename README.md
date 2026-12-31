@@ -32,6 +32,7 @@ swift run -c release render --help
 | 描画方式 | API | 主な用途と条件 |
 | --- | --- | --- |
 | ラスタライズ | `Renderer.draw` / `render` / `snapshot` | 即時プレビュー、影、法線、深度、ワイヤーフレーム。シミュレータでも利用可能 |
+| ラスタライズの平均 | `Renderer.makeGatheringSurface` / `snapshot(gathering:)` | 1枚を1〜64回描いて光を平均する。細い線、動き、ピント、影の縁を近似なしで描く |
 | ライブ RT | `Renderer.makeLiveTracer` | 動く物体を含む光線追跡。MetalFX で時間方向のノイズ除去と拡大を行う。要 `supportsLiveTracing` |
 | 静止画 RT | `Renderer.makePathTracer` | 複数回の反射と屈折、間接光、被写界深度、適応サンプリング、線形 HDR 出力。要 `supportsPathTracing` |
 

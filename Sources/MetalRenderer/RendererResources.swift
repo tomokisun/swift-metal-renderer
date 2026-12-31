@@ -268,7 +268,7 @@ extension MTLDevice {
             "Atmosphere.h", "CloudTransport.h", "Ocean.h", "Occluders.h", "Plate.h", "Skylight.h", "Lighting.h",
             "Daylight.h",
             "FurLight.h", "Scattering.h", "PathTracing.h",
-            "Temporal.h", "Film.h", "Defocus.h",
+            "Temporal.h", "Film.h", "Defocus.h", "HalfDefocus.h",
         ] {
             let body = try read(header)
             source = source.replacingOccurrences(

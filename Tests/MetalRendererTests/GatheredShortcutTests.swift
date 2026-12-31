@@ -21,7 +21,7 @@ struct GatheredShortcutTests {
         return Array(try #require(image.dataProvider?.data) as Data)
     }
 
-    @Test(arguments: [RenderShortcuts.halfPrecisionDaylight])
+    @Test(arguments: [RenderShortcuts.halfPrecisionDaylight, .halfPrecisionDefocus])
     func aShortcutMadeForASingleDrawLeavesAGatheredPictureAlone(shortcut: RenderShortcuts) throws {
         let others = RenderShortcuts.all.subtracting(shortcut)
         #expect(try levels(gathering: .one, taking: .all) != levels(gathering: .one, taking: others))

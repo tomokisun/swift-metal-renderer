@@ -43,7 +43,7 @@ final class LensDefocus {
 
     func blur(
         _ hdr: MTLTexture, depth: MTLTexture, through lens: inout DefocusUniforms, pipelines: Pipelines,
-        in command: MTLCommandBuffer,
+        inHalfPrecision isHalf: Bool, in command: MTLCommandBuffer,
         pass: (String, MTLRenderPipelineState, MTLTexture) throws -> MTLRenderCommandEncoder
     ) throws -> MTLTexture {
         let width = max(1, (hdr.width + 1) / 2), height = max(1, (hdr.height + 1) / 2)
@@ -60,7 +60,9 @@ final class LensDefocus {
             encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
             encoder.endEncoding()
         }
-        try fill("Defocus source", "defocusSourceFragment", plates.source, from: [hdr, depth])
+        try fill(
+            "Defocus source", isHalf ? "halfDefocusSourceFragment" : "defocusSourceFragment", plates.source,
+            from: [hdr, depth])
         guard let encoder = command.makeComputeCommandEncoder() else {
             throw RenderError.allocation("Near defocus")
         }
@@ -71,7 +73,9 @@ final class LensDefocus {
             MTLSize(width: plates.tiles.width, height: plates.tiles.height, depth: 1),
             threadsPerThreadgroup: MTLSize(width: 8, height: 8, depth: 1))
         encoder.endEncoding()
-        try fill("Defocus", "defocusFragment", plates.blurred, from: [plates.source, plates.tiles])
+        try fill(
+            "Defocus", isHalf ? "halfDefocusFragment" : "defocusFragment", plates.blurred,
+            from: [plates.source, plates.tiles])
         return plates.blurred
     }
 

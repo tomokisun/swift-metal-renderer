@@ -31,6 +31,7 @@ inline float3 tonemap(float3 x) {
 #include "Film.h"
 #include "Upscaling.h"
 #include "Defocus.h"
+#include "HalfDefocus.h"
 
 // Edge-directed antialiasing on the linear HDR image.
 inline float3 smoothedEdge(float3 c, float2 uv, float2 pixel, texture2d<half> hdr) {

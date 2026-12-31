@@ -7,8 +7,10 @@ public struct RenderShortcuts: OptionSet, Hashable, Sendable {
     public static let decidedShadows = Self(rawValue: 1 << 3)
     public static let sizedDefocus = Self(rawValue: 1 << 4)
     public static let halfPrecisionDaylight = Self(rawValue: 1 << 5)
+    public static let halfPrecisionDefocus = Self(rawValue: 1 << 6)
     public static let all: Self = [
         .gatheredHalo, .coarseOcclusion, .tiledOccluders, .decidedShadows, .sizedDefocus, .halfPrecisionDaylight,
+        .halfPrecisionDefocus,
     ]
 
     public init(rawValue: UInt32) { self.rawValue = rawValue }

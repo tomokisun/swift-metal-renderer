@@ -499,9 +499,10 @@ public final class Renderer {
         }
         var radiance = hdr
         func blur(through lens: inout DefocusUniforms) throws -> MTLTexture {
-            try lensDefocus.blur(hdr, depth: t.depth, through: &lens, pipelines: pipelines, in: command) {
-                try pass($0, $1, colors: [$2])
-            }
+            try lensDefocus.blur(
+                hdr, depth: t.depth, through: &lens, pipelines: pipelines,
+                inHalfPrecision: shortcuts.contains(.halfPrecisionDefocus), in: command
+            ) { try pass($0, $1, colors: [$2]) }
         }
         if let upscaler {
             if let focus = scene.focus {

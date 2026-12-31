@@ -134,6 +134,24 @@ struct LightGatheringTests {
         #expect(try error(blinked, gathered(.most, steady, ahead)) < 0.6)
     }
 
+    @Test func samplesShareOutTheOcclusionTapsWithoutChangingTheShadeInACorner() throws {
+        var paper = Material(color: SIMD3(repeating: 0.6), roughness: 1)
+        paper.specular = 0
+        let walls = try renderer.makeModel(
+            mesh: .box(size: [1, 1, 1]), material: paper,
+            instances: [Instance(position: [0, -0.5, 0]), Instance(position: [0, 0.5, -1])])
+        var corner = Scene(models: [walls], haze: 0)
+        corner.sun.intensity = 0
+        corner.environment = SIMD3(repeating: 0.4)
+        let camera = Camera(position: [0, 1, 1.6], target: [0, 0.1, -0.4], fieldOfView: 30)
+        let whole = try levels(renderer.snapshot(corner, camera: camera, width: size.x, height: size.y))
+        let shared = try gathered(.sixteen, corner, camera)
+        let middle = (size.y / 4..<size.y * 3 / 4).map { $0 * size.x + size.x / 2 }
+        let gap = middle.map { abs(whole[$0] - shared[$0]) }
+        #expect(middle.map { whole[$0] }.max()! > 1.2 * middle.map { whole[$0] }.min()!)
+        #expect(gap.reduce(0, +) / Float(gap.count) < 2, "\(gap)")
+    }
+
     @Test func texturesAreReadOneLevelFinerWhereSamplesShareAPixel() throws {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: .rgba8Unorm, width: 240, height: 240, mipmapped: true)

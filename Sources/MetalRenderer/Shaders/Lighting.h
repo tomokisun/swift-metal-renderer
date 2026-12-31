@@ -105,8 +105,13 @@ inline float ambientOcclusion(float2 uv, float3 p, float3 n, float z, constant F
     float angle = interleaved(uv / pixel) * 2.f * pi;
     if (features & gatheredFeature) angle += f.sampling.z;
     float occlusion = 0.f;
-    int count = f.options.z > 60.f ? 16 : 8;
-    for (int i = 0; i < count; ++i) {
+    int count = f.options.z > 60.f ? 16 : 8, first = 0, stride = 1;
+    if (features & gatheredFeature) {
+        first = int(f.sampling.w);
+        stride = 2;
+        angle += float(first) * 2.39996f;
+    }
+    for (int i = first; i < count; i += stride) {
         float distance = (float(i) + 0.5f) / float(count);
         float2 sampleUV =
             uv + pixel * (1.2f + 0.034f * square(distance) / pixel.y) * float2(cos(angle), sin(angle));
@@ -114,9 +119,9 @@ inline float ambientOcclusion(float2 uv, float3 p, float3 n, float z, constant F
         float3 v = (isParallel ? parallelOffset(sampleUV, other, f) : viewRay(sampleUV, f) * viewDepth(other, f)) - p;
         float dist = length(v);
         occlusion += max(0.f, dot(n, v) / max(dist, 0.00001f) - 0.075f) * saturate(1.f - dist / radius);
-        angle += 2.39996f;
+        angle += float(stride) * 2.39996f;
     }
-    return clamp(1.f - occlusion * (2.45f / float(count)), 0.17f, 1.f);
+    return clamp(1.f - occlusion * (2.45f * float(stride) / float(count)), 0.17f, 1.f);
 }
 
 template <typename Raster>

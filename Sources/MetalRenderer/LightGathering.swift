@@ -142,7 +142,8 @@ struct GatheringTurn {
         let samplesPerSide = Float(sample.count.value).squareRoot()
         frame.sampling = [
             max(Self.sharpestBias, -log2(samplesPerSide)),
-            min(Self.brightestDraw, Self.timesWhite / frame.atmosphere.y), Float(sample.index) * Self.goldenTurn, 0,
+            min(Self.brightestDraw, Self.timesWhite / frame.atmosphere.y), Float(sample.index) * Self.goldenTurn,
+            Float(sample.index % 2),
         ]
         return frame
     }

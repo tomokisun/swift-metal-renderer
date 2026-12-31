@@ -377,6 +377,7 @@ struct Pipelines {
     let scatterSun, resolveSun: MTLComputePipelineState
     let shadow, geometry, clouds, lighting, occludedLighting, composite: MTLRenderPipelineState
     let coloredGeometry, cutoutGeometry, coloredCutoutGeometry, cutoutShadow: MTLRenderPipelineState
+    let silhouetteShadow, silhouetteCutoutShadow: MTLRenderPipelineState
     let depth, shadowDepth: MTLDepthStencilState
     let noise2D, noise3D, gradients, sky, density, probes: MTLComputePipelineState
     let diffusion, gatheredDiffusion, halo: MTLComputePipelineState
@@ -426,6 +427,9 @@ struct Pipelines {
             "Cutout geometry with vertex colors", "coloredMeshVertex", "cutoutFragment",
             [.rgba16Float, .rgba16Float, .rgba16Float], depth: true)
         cutoutShadow = try render("Cutout shadow", "cutoutShadowVertex", "cutoutShadowFragment", [], depth: true)
+        silhouetteShadow = try render("Silhouette shadow", "silhouetteShadowVertex", nil, [], depth: true)
+        silhouetteCutoutShadow = try render(
+            "Cutout silhouette shadow", "silhouetteCutoutShadowVertex", "cutoutShadowFragment", [], depth: true)
         clouds = try render("Clouds", "fullscreen", "cloudFragment", [.rgba16Float])
         lighting = try render("Lighting", "fullscreen", "lightingFragment", [.rgba16Float])
         occludedLighting = try render(
@@ -501,6 +505,7 @@ struct Pipelines {
             return try specialized.pipeline(
                 vertex, fragment, geometryFeatures, colors: geometryFeatures.surfaceFormats, depth: true)
         }
+        if shadows, model.isSilhouette { return isCutout ? silhouetteCutoutShadow : silhouetteShadow }
         return switch (shadows, isCutout, isColored) {
         case (true, false, _): shadow
         case (true, true, _): cutoutShadow

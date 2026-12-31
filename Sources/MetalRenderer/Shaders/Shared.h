@@ -36,6 +36,19 @@ struct Vertex {
     half4 tangent;
 };
 
+struct SilhouettePoint {
+    packed_float3 position;
+    ushort2 uv;
+};
+
+inline float2 textureCoordinates(Vertex v) {
+    return v.uv;
+}
+
+inline float2 textureCoordinates(SilhouettePoint p) {
+    return float2(p.uv) / 65535.f;
+}
+
 template <typename Tint> struct MeshVarying {
     float4 clip [[position]];
     float3 world;

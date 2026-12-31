@@ -168,7 +168,9 @@ public final class Renderer {
             })
         else { throw RenderError.invalidLights }
         for model in scene.models {
-            guard model.vertices.device === device else { throw RenderError.invalidResource }
+            guard model.vertices.device === device, !(model.isSilhouette && model.isVisible) else {
+                throw RenderError.invalidResource
+            }
             if let colors = model.vertexColors {
                 guard colors.buffer.device === device, colors.count >= model.vertexCount else {
                     throw RenderError.invalidResource
@@ -677,6 +679,23 @@ public struct MeshLoader: Sendable {
             instances: device.buffer(of: [Instance()], label: "Instances"),
             indexCount: triangles.indexCount, vertexCount: triangles.vertexCount, isDeformable: true,
             instanceCount: 1, material: material, neighbors: triangles.neighbors)
+    }
+
+    public func makeSilhouette(
+        points: MTLBuffer, triangles: Triangles, material: Material = Material()
+    ) throws -> Model {
+        guard points.device === device, triangles.buffer.device === device,
+            points.hazardTrackingMode != .untracked,
+            points.length >= triangles.vertexCount * MemoryLayout<SilhouettePoint>.stride
+        else { throw RenderError.invalidResource }
+        var model = try Model(
+            vertices: points, indices: triangles.buffer,
+            instances: device.buffer(of: [Instance()], label: "Instances"),
+            indexCount: triangles.indexCount, vertexCount: triangles.vertexCount, isDeformable: true,
+            instanceCount: 1, material: material)
+        model.isSilhouette = true
+        model.isVisible = false
+        return model
     }
 }
 

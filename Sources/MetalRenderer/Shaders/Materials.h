@@ -1,22 +1,27 @@
-inline float3 vertexPosition(Vertex v, Instance inst, constant Draw& d, constant Frame& f) {
-    float3 p = rotateBy(v.position * inst.scale, inst.rotation) + inst.position;
+inline float3 vertexPosition(float3 position, Instance inst, constant Draw& d, constant Frame& f) {
+    float3 p = rotateBy(position * inst.scale, inst.rotation) + inst.position;
     p = rotateBy(p * d.transform.scale, d.transform.rotation) + d.transform.position;
     if (d.params.y == 7.f) {
         float t = f.camera.w;
         float3 base = rotateBy(inst.position * d.transform.scale, d.transform.rotation) + d.transform.position;
         float gust = sin(dot(base.xz, float2(0.58f, 0.37f)) - t * 2.1f) +
                      0.4f * sin(dot(base.xz, float2(-1.7f, 2.6f)) + t * 3.5f);
-        p.xz += float2(1.f, 0.46f) * (0.045f + 0.037f * gust) * v.position.y * inst.scale.y;
+        p.xz += float2(1.f, 0.46f) * (0.045f + 0.037f * gust) * position.y * inst.scale.y;
     }
     return p;
 }
 
+template <typename Point>
 vertex float4 shadowVertex(constant Frame& f [[buffer(0)]], constant Draw& d [[buffer(1)]],
-                           const device Vertex* vertices [[buffer(2)]],
+                           const device Point* points [[buffer(2)]],
                            const device Instance* instances [[buffer(3)]], uint index [[vertex_id]],
                            uint instance [[instance_id]]) {
-    return f.shadowMatrix * float4(vertexPosition(vertices[index], instances[instance], d, f), 1.f);
+    return f.shadowMatrix * float4(vertexPosition(points[index].position, instances[instance], d, f), 1.f);
 }
+
+template [[host_name("shadowVertex")]] vertex decltype(shadowVertex<Vertex>) shadowVertex<Vertex>;
+template [[host_name("silhouetteShadowVertex")]] vertex decltype(shadowVertex<SilhouettePoint>)
+    shadowVertex<SilhouettePoint>;
 
 vertex Varying meshVertex(constant Frame& f [[buffer(0)]], constant Draw& d [[buffer(1)]],
                           const device Vertex* vertices [[buffer(2)]],
@@ -24,7 +29,7 @@ vertex Varying meshVertex(constant Frame& f [[buffer(0)]], constant Draw& d [[bu
                           uint instance [[instance_id]]) {
     Vertex v = vertices[index];
     Instance inst = instances[instance];
-    float3 pos = vertexPosition(v, inst, d, f);
+    float3 pos = vertexPosition(v.position, inst, d, f);
     float3 n = rotateBy(v.normal / inst.scale, inst.rotation);
     n = normalize(rotateBy(n / d.transform.scale, d.transform.rotation));
     float3 t = rotateBy(float3(v.tangent.xyz) * inst.scale, inst.rotation);
@@ -56,7 +61,7 @@ vertex MeshVarying<Tint> coloredMeshVertex(constant Frame& f [[buffer(0)]], cons
                                  uint instance [[instance_id]]) {
     Vertex v = vertices[index];
     Instance inst = instances[instance];
-    float3 pos = vertexPosition(v, inst, d, f);
+    float3 pos = vertexPosition(v.position, inst, d, f);
     float3 n = rotateBy(v.normal / inst.scale, inst.rotation);
     n = normalize(rotateBy(n / d.transform.scale, d.transform.rotation));
     float3 t = rotateBy(float3(v.tangent.xyz) * inst.scale, inst.rotation);
@@ -82,7 +87,7 @@ template <typename Tint> struct TrimmedVarying {
 template <typename Tint>
 inline TrimmedVarying<Tint> trimmed(Vertex v, Instance inst, Tint color, float nearest, constant Draw& d,
                               constant Frame& f) {
-    float3 pos = vertexPosition(v, inst, d, f);
+    float3 pos = vertexPosition(v.position, inst, d, f);
     float3 n = rotateBy(v.normal / inst.scale, inst.rotation);
     n = normalize(rotateBy(n / d.transform.scale, d.transform.rotation));
     float3 t = rotateBy(float3(v.tangent.xyz) * inst.scale, inst.rotation);
@@ -435,13 +440,19 @@ struct CutoutShadow {
     float2 uv;
 };
 
+template <typename Point>
 vertex CutoutShadow cutoutShadowVertex(constant Frame& f [[buffer(0)]], constant Draw& d [[buffer(1)]],
-                                       const device Vertex* vertices [[buffer(2)]],
+                                       const device Point* points [[buffer(2)]],
                                        const device Instance* instances [[buffer(3)]], uint index [[vertex_id]],
                                        uint instance [[instance_id]]) {
-    Vertex v = vertices[index];
-    return {f.shadowMatrix * float4(vertexPosition(v, instances[instance], d, f), 1.f), v.uv * d.maps.xy};
+    Point p = points[index];
+    return {f.shadowMatrix * float4(vertexPosition(p.position, instances[instance], d, f), 1.f),
+            textureCoordinates(p) * d.maps.xy};
 }
+
+template [[host_name("cutoutShadowVertex")]] vertex decltype(cutoutShadowVertex<Vertex>) cutoutShadowVertex<Vertex>;
+template [[host_name("silhouetteCutoutShadowVertex")]] vertex decltype(cutoutShadowVertex<SilhouettePoint>)
+    cutoutShadowVertex<SilhouettePoint>;
 
 fragment void cutoutShadowFragment(CutoutShadow v [[stage_in]], constant float& cutoff [[buffer(2)]],
                                    texture2d<half> paint [[texture(1)]]) {

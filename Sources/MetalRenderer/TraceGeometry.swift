@@ -66,6 +66,7 @@ struct TraceGeometry {
         }
 
         for model in scene.models {
+            guard !model.isSilhouette else { throw RenderError.invalidTrace }
             let key = ObjectIdentifier(model.vertices)
             let meshIndex: UInt32
             if let existing = lookup[key] {

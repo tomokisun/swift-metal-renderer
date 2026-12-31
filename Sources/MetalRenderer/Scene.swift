@@ -314,6 +314,7 @@ public struct Model {
     let indexCount: Int
     let vertexCount: Int
     let isDeformable: Bool
+    var isSilhouette = false
     /// The number of instances in this batch.
     public let instanceCount: Int
     /// The surface applied to every instance.

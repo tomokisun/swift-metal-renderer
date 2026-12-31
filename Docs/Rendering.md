@@ -31,6 +31,7 @@ group.transform.rotation = simd_quatf(angle: seconds * 0.4, axis: [0, 1, 0])
 - 透過率の既定値は 0 です。`.leaves` と `.grass` では 0 のときに従来の透過量を使い、透過色だけを変えられます。透過の指定を `metallic` の 0 以外の値、`.skin`、`refractionIndex` と併用すると、描画前に `RenderError.invalidResource` を返します。
 - 接空間法線の緑は正の従法線方向です。メッシュのアップロード時に `normalMap` があれば不足した接線を生成します。後から追加するときは、アップロード前に `try mesh.recalculateTangents()` を呼びます。ミラー UV の継ぎ目は頂点を分けてください。
 - 毎フレーム形が変わるメッシュは `loader.makeDeformableModel(vertices:triangles:material:)` で作ります。`Vertex` を並べたバッファを `Renderer.commandQueue` 上の compute などで書き換え、`Model.revision` を変えると影も描き直します。ラスタライズ専用で、ライブ RT と静止画 RT は `RenderError.invalidTrace` を返します。
+- 影だけを落とす形は `loader.makeSilhouette(points:triangles:material:)` で作れます。`SilhouettePoint` は位置とUVだけの16バイトで、`Vertex` の3分の1です。`isVisible` を `true` にすると `RenderError.invalidResource` になります。
 - 頂点ごとの色は `loader.makeVertexColors(_:)` で作り、`Model.vertexColors` に渡します。RGB は材質の色に掛かり、A は既定で無視します。`loader.makeVertexColors(colors, alpha: .skyVisibility)` では、A を空の見える割合（0 で遮蔽、255 で全開）として線形に補間し、ORM の R と掛け合わせます。通常の環境光と板の光の格子に効き、屋外の `skylightField` では空から直接届く光だけに効きます。太陽の直射光、点光源、面光源、発光には影響しません。頂点色はラスタライズ専用で、RT は `RenderError.invalidTrace` を返します。
 - `Material.alphaCutoff` を設定すると、色画像のアルファが低い部分を面と影の両方から切り抜きます。切り抜きは早期の深度判定を妨げるため、専用パイプラインは設定した材質だけに使います。不透明なモデルの後に並べ、重なる枚数を抑えてください。ラスタライズ専用で、RT は `RenderError.invalidTrace` を返します。
 - 屈折率を設定した閉じたメッシュはレイトレーシングで理想誘電体として描きます。`color` は媒質を単位距離進んだときの透過色です。入れ子の媒質、色収差、粗いガラスの屈折、一般的なアルファ合成は未対応です。

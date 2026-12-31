@@ -11,7 +11,7 @@ struct RasterFeatureTests {
         "skylightField": .skylightField, "fur": .fur, "gatheredHalo": .gatheredHalo,
         "coarseOcclusion": .coarseOcclusion, "tiledOccluders": .tiledOccluders, "decidedShadows": .decidedShadows,
         "matte": .matte, "sharpenedTextures": .sharpenedTextures, "gathered": .gathered, "veiled": .veiled,
-        "daylight": .daylight,
+        "daylight": .daylight, "halfPrint": .halfPrint,
     ]
 
     @Test func everyFeatureHasABitOfItsOwn() {

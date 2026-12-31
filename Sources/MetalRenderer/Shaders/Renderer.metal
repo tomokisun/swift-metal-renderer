@@ -81,6 +81,8 @@ fragment half4 compositeFragment(Screen in [[stage_in]], constant Frame& f [[buf
     return half4(half3(saturate(c)), 1.h);
 }
 
+#include "HalfPrint.h"
+
 using CompositeFragment = decltype(compositeFragment<PlainRaster>);
 template [[host_name("compositeFragment")]] fragment CompositeFragment compositeFragment<PlainRaster>;
 template [[host_name("specializedCompositeFragment")]] fragment CompositeFragment

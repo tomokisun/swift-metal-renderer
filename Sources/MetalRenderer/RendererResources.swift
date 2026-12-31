@@ -268,7 +268,7 @@ extension MTLDevice {
             "Atmosphere.h", "CloudTransport.h", "Ocean.h", "Occluders.h", "Plate.h", "Skylight.h", "Lighting.h",
             "Daylight.h",
             "FurLight.h", "Scattering.h", "PathTracing.h",
-            "Temporal.h", "Film.h", "Defocus.h", "HalfDefocus.h",
+            "Temporal.h", "Film.h", "Defocus.h", "HalfDefocus.h", "HalfPrint.h",
         ] {
             let body = try read(header)
             source = source.replacingOccurrences(
@@ -301,6 +301,7 @@ struct RasterFeatures: OptionSet, Hashable {
     static let gathered = Self(rawValue: 1 << 17)
     static let veiled = Self(rawValue: 1 << 18)
     static let daylight = Self(rawValue: 1 << 19)
+    static let halfPrint = Self(rawValue: 1 << 20)
 
     init(rawValue: UInt32) { self.rawValue = rawValue }
 
@@ -468,7 +469,8 @@ struct Pipelines {
     func display(_ features: RasterFeatures, onto output: MTLTexture) throws -> MTLRenderPipelineState {
         guard !features.isEmpty || output.pixelFormat != .bgra8Unorm_srgb else { return composite }
         return try specialized.pipeline(
-            "fullscreen", "specializedCompositeFragment", features, colors: [output.pixelFormat])
+            "fullscreen", features.contains(.halfPrint) ? "halfCompositeFragment" : "specializedCompositeFragment",
+            features, colors: [output.pixelFormat])
     }
 
     func pipeline(for model: Model, shadows: Bool, features: RasterFeatures) throws -> MTLRenderPipelineState {

@@ -529,8 +529,11 @@ public final class Renderer {
         if features.contains(.gatheredHalo) { halo = try gatheredHalo(from: halo, in: command) }
         var film = FilmUniforms(filmResponse, time: time)
         let fringed = mode == .shaded && upscaler == nil && turn == nil && features.contains(.fur)
-        let finish = features.intersection(
+        var finish = features.intersection(
             fringed ? [.fur, .parallelProjection, .gatheredHalo] : [.gatheredHalo, .gathered])
+        if finish.contains(.gatheredHalo), turn == nil, shortcuts.contains(.halfPrecisionPrint) {
+            finish.insert(.halfPrint)
+        }
         let edges = fringed ? [t.albedo, t.normal, t.effects] : []
         if mode == .shaded, upscaler == nil, let focus = scene.focus {
             var lens = DefocusUniforms(
